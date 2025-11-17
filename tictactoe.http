@@ -1,0 +1,20 @@
+### Start a new game vs CPU
+POST http://localhost:8000/start?vs_cpu=true&player_mark=X
+Accept: application/json
+
+### Start a new game vs Human
+POST http://127.0.0.1:8000/start?vs_cpu=false
+Accept: application/json
+
+### Get current game state
+GET http://127.0.0.1:8000/state
+Accept: application/json
+
+### Make a move (row 0, col 0)
+POST http://127.0.0.1:8000/move
+Content-Type: application/json
+
+{
+  "row": 0,
+  "col": 2
+}
