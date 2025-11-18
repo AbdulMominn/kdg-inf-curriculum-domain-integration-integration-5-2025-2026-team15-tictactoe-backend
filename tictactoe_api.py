@@ -1,7 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import random
-import uvicorn
 
 app = FastAPI(title="Tic Tac Toe API")
 
@@ -162,5 +161,6 @@ def make_move(move: Move):
     game.swap_turn()
     return game.get_state()
 
-if __name__ == "__main__":
-    uvicorn.run("__main__:app", host="127.0.0.1", port=8000, reload=True)
+# this for testing without docker
+#if __name__ == "__main__":
+#    uvicorn.run("__main__:app", host="127.0.0.1", port=8000, reload=True)

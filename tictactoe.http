@@ -1,3 +1,5 @@
+#Works with docker too
+
 ### Start a new game vs CPU
 POST http://localhost:8000/start?vs_cpu=true&player_mark=X
 Accept: application/json

@@ -1,0 +1,18 @@
+name: Integration5
+
+services:
+  tictactoe-api:
+    container_name: tictactoe-api
+    image: python:3.11-slim
+    volumes:
+      - ..:/app
+    working_dir: /app
+    restart: always
+    ports:
+      - "8000:8000"
+    command:
+      - sh
+      - -c
+      - |
+        pip install --no-cache-dir fastapi uvicorn[standard] pydantic &&
+        python -m uvicorn tictactoe_api:app --host 0.0.0.0 --port 8000
