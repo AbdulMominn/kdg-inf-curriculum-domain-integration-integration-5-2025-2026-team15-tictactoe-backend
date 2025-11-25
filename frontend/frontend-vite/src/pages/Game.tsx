@@ -1,4 +1,4 @@
-import React, {useState, useEffect} from "react";
+import {useState, useEffect} from "react";
 import {useNavigate} from "react-router-dom";
 import {useLocation} from "react-router-dom";
 import PlayerPanel from "../components/PlayerPanel";
@@ -157,6 +157,8 @@ export default function GamePage() {
             <GameOverOverlay
                 winner={winner}
                 tie={tie}
+                vsCpu={vsCpu}
+                userMark={player1.mark}
                 onRestart={() => {
                     // reset board & state
                     setBoard([["", "", ""], ["", "", ""], ["", "", ""]]);
