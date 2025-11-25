@@ -1,0 +1,44 @@
+import React from "react";
+
+interface Player {
+    name: string;
+    mark: "X" | "O";
+    isTurn: boolean;
+}
+
+interface PlayerPanelProps {
+    player: Player;
+    position: "left" | "right";
+}
+
+export default function PlayerPanel({ player, position }: PlayerPanelProps) {
+    return (
+        <div
+            style={{
+                position: "absolute",
+                top: "20px",
+                [position]: "20px",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: position === "left" ? "flex-start" : "flex-end",
+                padding: "1rem",
+                color: "#fff",
+                backgroundColor: "rgba(0,0,0,0.3)",
+                borderRadius: "12px",
+                minWidth: "150px",
+            }}
+        >
+            <span style={{ fontSize: "1.2rem", fontWeight: "bold" }}>{player.name}</span>
+            <span style={{ fontSize: "2rem", margin: "0.5rem 0" }}>{player.mark}</span>
+            <span
+                style={{
+                    fontStyle: "italic",
+                    fontSize: "0.9rem",
+                    color: player.isTurn ? "#0f0" : "#aaa",
+                }}
+            >
+                {player.isTurn ? "Your turn" : "Opponent's turn"}
+            </span>
+        </div>
+    );
+}

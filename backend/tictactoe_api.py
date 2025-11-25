@@ -8,6 +8,16 @@ from typing import List, Optional
 
 app = FastAPI(title="Tic Tac Toe API")
 
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],  # or "*" for all origins
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 # ======== MODELS ========
 
 class Move(BaseModel):
@@ -19,6 +29,11 @@ class GameState(BaseModel):
     current_player: str
     winner: str | None
     tie: bool
+
+class StartGameRequest(BaseModel):
+    vs_cpu: bool = True
+    player_mark: str = "X"
+    cpu_skill: str = "medium"
 
 # ======== MCTS (TicTacToe) ========
 
@@ -168,7 +183,7 @@ class Computer(Player):
 # ======== GAME CLASS ========
 
 class Game:
-    def __init__(self, vs_cpu=True, player_mark="X", cpu_skill="medium"):
+    def __init__(self, vs_cpu=True, player_mark="O", cpu_skill="medium"):
         self.board = [[" "] * 3 for _ in range(3)]
         self.clicks = 0
         self.winner = None
@@ -186,6 +201,12 @@ class Game:
 
         # X always starts
         self.current_player = self.main_player if self.main_player.mark.upper() == "X" else self.challenger
+
+        if self.current_player.type == "computer":
+            r, c = self.current_player.apply_logic(self.board)
+            self.current_player.place_mark(self.board, r, c)
+            self.clicks += 1
+            self.swap_turn()
 
     def swap_turn(self):
         self.current_player = self.challenger if self.current_player == self.main_player else self.main_player
@@ -215,11 +236,11 @@ game: Game | None = None
 # ======== API ROUTES ========
 
 @app.post("/start", response_model=GameState)
-def start_game(vs_cpu: bool = True, player_mark: str = "X", cpu_skill: str = "medium"):
+def start_game(req: StartGameRequest):
     global game
-    if player_mark.upper() not in ["X","O"]:
+    if req.player_mark.upper() not in ["X", "O"]:
         raise HTTPException(status_code=400, detail="Mark must be X or O")
-    game = Game(vs_cpu=vs_cpu, player_mark=player_mark.upper(), cpu_skill=cpu_skill)
+    game = Game(vs_cpu=req.vs_cpu, player_mark=req.player_mark.upper(), cpu_skill=req.cpu_skill)
     return game.get_state()
 
 @app.get("/state", response_model=GameState)

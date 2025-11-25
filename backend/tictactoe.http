@@ -1,12 +1,24 @@
 #Works with docker too
 
 ### Start a new game vs CPU
-POST http://localhost:8000/start?vs_cpu=true&player_mark=X
+POST http://127.0.0.1:8000/start
+Content-Type: application/json
 Accept: application/json
 
+{
+    "vs_cpu": true,
+    "player_mark": "O",
+    "cpu_skill": "medium"
+}
+
 ### Start a new game vs Human
-POST http://127.0.0.1:8000/start?vs_cpu=false
+POST http://127.0.0.1:8000/start
+Content-Type: application/json
 Accept: application/json
+
+{
+    "vs_cpu": false
+}
 
 ### Get current game state
 GET http://127.0.0.1:8000/state

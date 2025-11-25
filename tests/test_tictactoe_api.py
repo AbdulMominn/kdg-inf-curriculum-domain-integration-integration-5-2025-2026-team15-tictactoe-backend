@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 import random
 import pytest
 
-from tictactoe_api import app, mcts_search, simulate, legal_moves
+from backend.tictactoe_api import app, mcts_search, simulate
 
 client = TestClient(app)
 
@@ -13,7 +13,7 @@ def deterministic_random_seed():
     yield
 
 def test_start_defaults():
-    resp = client.post("/start")
+    resp = client.post("/start", json={})
     assert resp.status_code == 200
     data = resp.json()
     assert "board" in data and len(data["board"]) == 3 and all(len(row) == 3 for row in data["board"])
@@ -22,13 +22,13 @@ def test_start_defaults():
     assert data["tie"] is False
 
 def test_invalid_mark():
-    resp = client.post("/start?player_mark=Z")
+    resp = client.post("/start", json={"player_mark": "Z"})
     assert resp.status_code == 400
     assert "Mark must be X or O" in resp.json().get("detail", "")
 
 def test_two_player_cell_taken():
     # start two-player game
-    resp = client.post("/start?vs_cpu=false")
+    resp = client.post("/start", json={"vs_cpu": "false"})
     assert resp.status_code == 200
     # first player places at 0,0
     r1 = client.post("/move", json={"row": 0, "col": 0})
@@ -39,14 +39,14 @@ def test_two_player_cell_taken():
     assert "Cell already taken" in r2.json().get("detail", "")
 
 def test_move_out_of_bounds():
-    client.post("/start?vs_cpu=false")
+    client.post("/start", json={"vs_cpu": "false"})
     resp = client.post("/move", json={"row": 3, "col": 0})
     assert resp.status_code == 400
     assert "Row and col must be 0,1,2" in resp.json().get("detail", "")
 
 def test_vs_cpu_move_happens():
     # start vs CPU with easy skill for speed
-    resp = client.post("/start?vs_cpu=true&player_mark=X&cpu_skill=easy")
+    resp = client.post("/start", json={"vs_cpu": "true", "player_mark": "X", "cpu_skill": "easy"})
     assert resp.status_code == 200
     # human plays at 0,0
     r = client.post("/move", json={"row": 0, "col": 0})
