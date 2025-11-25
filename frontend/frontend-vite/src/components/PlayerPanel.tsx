@@ -9,9 +9,10 @@ interface Player {
 interface PlayerPanelProps {
     player: Player;
     position: "left" | "right";
+    label: string;
 }
 
-export default function PlayerPanel({ player, position }: PlayerPanelProps) {
+export default function PlayerPanel({ player, position, label }: PlayerPanelProps) {
     return (
         <div
             style={{
@@ -34,10 +35,10 @@ export default function PlayerPanel({ player, position }: PlayerPanelProps) {
                 style={{
                     fontStyle: "italic",
                     fontSize: "0.9rem",
-                    color: player.isTurn ? "#0f0" : "#aaa",
+                    color: label.includes("Your") || label.includes("Opponent's") ? "#0f0" : "#aaa",
                 }}
             >
-                {player.isTurn ? "Your turn" : "Opponent's turn"}
+                {label}
             </span>
         </div>
     );

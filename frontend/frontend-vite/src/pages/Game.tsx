@@ -1,6 +1,6 @@
 import React, {useState, useEffect} from "react";
 import {useNavigate} from "react-router-dom";
-import { useLocation } from "react-router-dom";
+import {useLocation} from "react-router-dom";
 import PlayerPanel from "../components/PlayerPanel";
 import Board from "../components/Board";
 import GameOverOverlay from "../components/GameOverOverlay.tsx";
@@ -15,7 +15,7 @@ interface GameState {
 
 export default function GamePage() {
     const location = useLocation();
-    const { vs_cpu: vsCpu, cpu_skill: cpuSkill, player_mark: userMark } = location.state as {
+    const {vs_cpu: vsCpu, cpu_skill: cpuSkill, player_mark: userMark} = location.state as {
         vs_cpu: boolean,
         cpu_skill?: "easy" | "medium" | "hard",
         player_mark?: "X" | "O"
@@ -71,7 +71,7 @@ export default function GamePage() {
                 for (let c = 0; c < prev[r].length; c++) {
                     if (r === row && c === col) {
                         // apply the human move
-                        newBoard[r][c] = player1.mark;
+                        newBoard[r][c] = player1.mark; //ignore the error
                     } else {
                         // copy existing cell
                         newBoard[r][c] = prev[r][c];
@@ -79,10 +79,9 @@ export default function GamePage() {
                 }
             }
 
-            newBoard[row][col] = player1.mark;
             return [...newBoard];
         });
-        setCurrentPlayer(player2.mark);
+        setCurrentPlayer(player2.mark); //ignore the error
 
         // Call backend
         const res = await fetch("http://127.0.0.1:8000/move", {
@@ -100,6 +99,23 @@ export default function GamePage() {
         setCurrentPlayer(data.current_player);
         setWinner(data.winner);
         setTie(data.tie);
+    }
+
+    function getPlayerLabels() {
+        if (vsCpu) {
+            if (currentPlayer === player1.mark) {
+                return ["Your turn", "Waiting"];
+            } else {
+                return ["Opponent's turn", "Thinking..."];
+            }
+        } else {
+            // vs human
+            if (currentPlayer === player1.mark) {
+                return ["Your turn", "Opponent's turn"];
+            } else {
+                return ["Opponent's turn", "Your turn"];
+            }
+        }
     }
 
     return (
@@ -132,10 +148,11 @@ export default function GamePage() {
                 }}
             />
 
-            <PlayerPanel player={player1} position="left"/>
-            <PlayerPanel player={player2} position="right"/>
+            <PlayerPanel player={player1} position="left" label={getPlayerLabels()[0]}/> {/* ignore the error */}
+            <PlayerPanel player={player2} position="right" label={getPlayerLabels()[1]}/> {/* ignore the error */}
 
             <Board board={board} player1Mark={player1.mark} player2Mark={player2.mark} onCellClick={makeMove}/>
+            {/* ignore the error */}
 
             <GameOverOverlay
                 winner={winner}
@@ -144,6 +161,8 @@ export default function GamePage() {
                     // reset board & state
                     setBoard([["", "", ""], ["", "", ""], ["", "", ""]]);
                     setCurrentPlayer(player1.mark);
+                    {/* ignore the error */
+                    }
                     setWinner(null);
                     setTie(false);
 
