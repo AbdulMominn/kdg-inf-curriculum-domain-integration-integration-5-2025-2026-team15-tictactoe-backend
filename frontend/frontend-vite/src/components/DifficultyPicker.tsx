@@ -12,13 +12,15 @@ export default function DifficultyPicker({onPick}: { onPick: (lvl: "easy" | "med
         color: "#fff0f5",
         width: "20vw",
         height: "13vh",
+        zIndex: 1
     };
 
     const smallStyle = {
         width: "18vw",
         height: "11vh",
         boxShadow: "none",
-        backgroundColor: "rgba(255, 182, 193, 0.5)"
+        backgroundColor: "rgba(255, 182, 193, 0.5)",
+        zIndex: 1
     };
 
     return (

@@ -1,5 +1,3 @@
-import React from "react";
-
 interface Player {
     name: string;
     mark: "X" | "O";

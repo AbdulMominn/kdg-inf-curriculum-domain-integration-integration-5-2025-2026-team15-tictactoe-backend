@@ -11,14 +11,14 @@ export default function ModeSelection({onPick}: { onPick: (cpu: boolean) => void
         width: "40vw",
         height: "20vh",
         backgroundColor: "rgba(255, 182, 193, 0.5)",
-        zIndex: 10
+        zIndex: 1
     };
 
     const smallBoxStyle = {
         width: "35vw",
         height: "17vh",
         backgroundColor: "rgba(176, 79, 110, 0.5)",
-        zIndex: 0
+        zIndex: 1
     };
 
     return (
@@ -55,20 +55,20 @@ export default function ModeSelection({onPick}: { onPick: (cpu: boolean) => void
                 }}
                 onClick={() => {
                     setIsGone(true);
-                }}
-                onAnimationComplete={() => {
-                    if (isGone) onPick(false);
+                    onPick(false);
                 }}
             >
-                <span style={{color: "#fff0f5", fontSize: "3rem", fontWeight: "bold"}}>
-                    VS Human
+                <span
+                    style={{color: "#fff0f5", fontSize: "3rem", fontWeight: "bold", textAlign: "center",}}> VS Human
+                    <p style={{fontSize: "2rem", margin: 0, padding: 0}}>{"( ๑‾̀◡‾́)(‾̀◡‾́ ๑)"}</p>
                 </span>
-            </motion.div>
+        </motion.div>
 
-            {/* VS CPU */}
-            <motion.div
-                style={{
-                    position: "absolute",
+    {/* VS CPU */
+    }
+    <motion.div
+        style={{
+            position: "absolute",
                     cursor: "pointer",
                     bottom: 300,
                     borderRadius: 30,
@@ -94,13 +94,11 @@ export default function ModeSelection({onPick}: { onPick: (cpu: boolean) => void
                 onHoverStart={() => setHovered("small")}
                 onClick={() => {
                     setIsGone(true);
-                }}
-                onAnimationComplete={() => {
-                    if (isGone) onPick(true);
+                    onPick(true);
                 }}
             >
-                <span style={{color: "#fff0f5", fontSize: "3rem", fontWeight: "bold"}}>
-                    VS Computer
+                <span style={{color: "#fff0f5", fontSize: "3rem", fontWeight: "bold", textAlign: "center",}}> VS Computer
+                    <p style={{fontSize: "2rem", margin: 0, padding: 0}}>{"<|°_°|>"}</p>
                 </span>
             </motion.div>
         </>

@@ -1,9 +1,7 @@
 import {useState, useEffect} from "react";
-import {useNavigate} from "react-router-dom";
-import {useLocation} from "react-router-dom";
-import PlayerPanel from "../components/PlayerPanel";
-import Board from "../components/Board";
-import GameOverOverlay from "../components/GameOverOverlay.tsx";
+import PlayerPanel from "./PlayerPanel.tsx";
+import Board from "./Board.tsx";
+import GameOverOverlay from "./GameOverOverlay.tsx";
 import bgImage from "../assets/background_tictactoe.jpg";
 
 interface GameState {
@@ -13,24 +11,28 @@ interface GameState {
     tie: boolean;
 }
 
-export default function GamePage() {
-    const location = useLocation();
-    const {vs_cpu: vsCpu, cpu_skill: cpuSkill, player_mark: userMark} = location.state as {
-        vs_cpu: boolean,
-        cpu_skill?: "easy" | "medium" | "hard",
-        player_mark?: "X" | "O"
-    };
+interface GamePageProps {
+    vsCpu: boolean;
+    cpuSkill?: "easy" | "medium" | "hard";
+    userMark: "X" | "O";
+    onGoToMenu: () => void;
+}
 
-    const navigate = useNavigate();
+export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePageProps) {
+
+    const player1Mark = vsCpu && userMark ? userMark as "X" | "O" : "X" as "X" | "O";
+    const player2Mark = vsCpu
+        ? (userMark === "X" ? "O" : "X") as "X" | "O"
+        : "O" as "X" | "O";
 
     const player1 = {
         name: vsCpu ? "You" : "Player 1",
-        mark: vsCpu ? userMark : "X",
+        mark: player1Mark,
         isTurn: true
     };
     const player2 = {
         name: vsCpu ? "Opponent" : "Player 2",
-        mark: vsCpu ? (userMark == "X" ? "O" : "X") : "O",
+        mark: player2Mark,
         isTurn: false
     };
 
@@ -56,49 +58,68 @@ export default function GamePage() {
     }
 
     useEffect(() => {
-        startGame(
-            vsCpu,
-            userMark == "X" ? "X" : "O",
-            cpuSkill == null ? "medium" : cpuSkill.toString())
-    }, []);
+        startGame(vsCpu, userMark, cpuSkill ?? "medium");
+    }, [vsCpu, userMark, cpuSkill]);
 
     async function makeMove(row: number, col: number) {
-        //Immediate human move
-        setBoard(prev => {
-            const newBoard = [["", "", ""], ["", "", ""], ["", "", ""]];
-            for (let r = 0; r < prev.length; r++) {
-                newBoard[r] = []; // create a new row
-                for (let c = 0; c < prev[r].length; c++) {
-                    if (r === row && c === col) {
-                        // apply the human move
-                        newBoard[r][c] = player1.mark; //ignore the error
-                    } else {
-                        // copy existing cell
-                        newBoard[r][c] = prev[r][c];
+        if (winner || tie) return;
+
+        if (board[row][col].toString().toUpperCase() == "X" || board[row][col].toString().toUpperCase() == "O") return;
+
+        if (vsCpu) {
+            if (currentPlayer !== player1.mark) return;
+        }
+
+        if (vsCpu) {
+            //Immediate human move
+            setBoard(prev => {
+                const newBoard = [["", "", ""], ["", "", ""], ["", "", ""]];
+                for (let r = 0; r < prev.length; r++) {
+                    newBoard[r] = []; // create a new row
+                    for (let c = 0; c < prev[r].length; c++) {
+                        if (r === row && c === col) {
+                            // apply the human move
+                            newBoard[r][c] = player1.mark; //ignore the error
+                        } else {
+                            // copy existing cell
+                            newBoard[r][c] = prev[r][c];
+                        }
                     }
                 }
-            }
 
-            return [...newBoard];
-        });
-        setCurrentPlayer(player2.mark); //ignore the error
+                return [...newBoard];
+            });
+            setCurrentPlayer(player2.mark as "X" | "O"); //ignore the error
 
-        // Call backend
-        const res = await fetch("http://127.0.0.1:8000/move", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({row, col}),
-        });
-        const data: GameState = await res.json();
+            // Call backend
+            const res = await fetch("http://127.0.0.1:8000/move", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({row, col}),
+            });
+            const data: GameState = await res.json();
 
-        // Delay CPU move
-        await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 1000));
+            // Delay CPU move
+            await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 1000));
 
-        // Apply CPU move
-        setBoard(data.board);
-        setCurrentPlayer(data.current_player);
-        setWinner(data.winner);
-        setTie(data.tie);
+            // Apply CPU move
+            setBoard(data.board);
+            setCurrentPlayer(data.current_player);
+            setWinner(data.winner);
+            setTie(data.tie);
+        } else {
+            const res = await fetch("http://127.0.0.1:8000/move", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({row, col}),
+            });
+            const data: GameState = await res.json();
+
+            setBoard(data.board);
+            setCurrentPlayer(data.current_player);
+            setWinner(data.winner);
+            setTie(data.tie);
+        }
     }
 
     function getPlayerLabels() {
@@ -152,7 +173,6 @@ export default function GamePage() {
             <PlayerPanel player={player2} position="right" label={getPlayerLabels()[1]}/> {/* ignore the error */}
 
             <Board board={board} player1Mark={player1.mark} player2Mark={player2.mark} onCellClick={makeMove}/>
-            {/* ignore the error */}
 
             <GameOverOverlay
                 winner={winner}
@@ -161,10 +181,8 @@ export default function GamePage() {
                 userMark={player1.mark}
                 onRestart={() => {
                     // reset board & state
+                    setCurrentPlayer("X")
                     setBoard([["", "", ""], ["", "", ""], ["", "", ""]]);
-                    setCurrentPlayer(player1.mark);
-                    {/* ignore the error */
-                    }
                     setWinner(null);
                     setTie(false);
 
@@ -173,9 +191,7 @@ export default function GamePage() {
                         userMark == "X" ? "X" : "O",
                         cpuSkill == null ? "medium" : cpuSkill.toString())
                 }}
-                onGoToMenu={() => {
-                    navigate("/")
-                }}
+                onGoToMenu={onGoToMenu}
             />
         </div>
     );

@@ -1,17 +1,15 @@
 import {useState} from "react";
-import {useNavigate} from "react-router-dom";
 import ModeSelection from "./ModeSelection";
 import DifficultyPicker from "./DifficultyPicker";
 import MarkPicker from "./MarkPicker";
+import Game from "./Game"
 
 export default function Boxes() {
-    const [step, setStep] = useState<"mode" | "difficulty" | "mark">("mode");
+    const [step, setStep] = useState<"mode" | "difficulty" | "mark" | "game">("mode");
 
     const [vsCpu, setVsCpu] = useState<boolean | null>(null);
     const [cpuSkill, setCpuSkill] = useState<"easy" | "medium" | "hard" | null>(null);
     const [playerMark, setPlayerMark] = useState<"X" | "O" | null>(null);
-
-    const navigate = useNavigate();
 
     function handleModePick(cpu: boolean) {
         setVsCpu(cpu);
@@ -19,13 +17,8 @@ export default function Boxes() {
             setStep("difficulty");
         } else {
             // Human-vs-human
-            navigate("/tictactoe", {
-                state: {
-                    vs_cpu: false,
-                    player_mark: "X",
-                    cpu_skill: null,
-                }
-            });
+            setPlayerMark("X");
+            setStep("game");
         }
     }
 
@@ -36,13 +29,7 @@ export default function Boxes() {
 
     function handleMarkPick(mark: "X" | "O") {
         setPlayerMark(mark);
-        navigate("/tictactoe", {
-            state: {
-                vs_cpu: vsCpu,
-                player_mark: mark,
-                cpu_skill: cpuSkill
-            }
-        });
+        setStep("game");
     }
 
     return (
@@ -50,6 +37,19 @@ export default function Boxes() {
             {step === "mode" && <ModeSelection onPick={handleModePick}/>}
             {step === "difficulty" && <DifficultyPicker onPick={handleSkillPick}/>}
             {step === "mark" && <MarkPicker onPick={handleMarkPick}/>}
+            {step === "game" && vsCpu !== null && playerMark !== null && (
+                <Game
+                    vsCpu={vsCpu}
+                    cpuSkill={cpuSkill ?? "medium"}
+                    userMark={playerMark}
+                    onGoToMenu={() => {
+                        setVsCpu(null);
+                        setCpuSkill("medium");
+                        setPlayerMark(null);
+                        setStep("mode")
+                    }}
+                />
+            )}
         </>
     );
 }

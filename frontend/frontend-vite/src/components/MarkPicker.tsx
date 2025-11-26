@@ -10,7 +10,8 @@ export default function MarkPicker({onPick}: { onPick: (mark: "X" | "O") => void
         boxShadow: "0 0 15px rgba(255, 255, 255, 0.6)",
         color: "#fff0f5",
         width: "30vw",
-        height: "30vh"
+        height: "30vh",
+        zIndex: 1
     };
 
     const smallStyle = {
@@ -18,6 +19,7 @@ export default function MarkPicker({onPick}: { onPick: (mark: "X" | "O") => void
         height: "30vh",
         boxShadow: "none",
         backgroundColor: "rgba(255, 182, 193, 0.5)",
+        zIndex: 1
     };
 
     return (
