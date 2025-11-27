@@ -1,5 +1,9 @@
 name: Integration5
 
+# !!!IMPORTANT!!!
+# Wait a minute after the start of the containers
+# The frontend needs some time to start
+
 services:
   tictactoe-api:
     container_name: tictactoe-api
@@ -8,8 +12,6 @@ services:
       - ../backend:/app
     working_dir: /app
     restart: always
-    ports:
-      - "8000:8000"
     networks:
       - tictactoe-net
     command:
@@ -26,8 +28,6 @@ services:
       - ../frontend/frontend-vite:/app
     working_dir: /app
     restart: always
-    ports:
-      - "3000:4173"
     networks:
       - tictactoe-net
     depends_on:
@@ -40,6 +40,19 @@ services:
       npm run build &&
       npm run preview -- --host 0.0.0.0 --port 4173
       "
+
+  proxy:
+    image: nginx:latest
+    container_name: proxy
+    ports:
+      - "3000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - tictactoe-api
+      - tictactoe-frontend
+    networks:
+      - tictactoe-net
 
 networks:
   tictactoe-net:

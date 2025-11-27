@@ -9,8 +9,6 @@ export default function MarkPicker({onPick}: { onPick: (mark: "X" | "O") => void
         backgroundColor: "rgba(255, 255, 255, 0.1)",
         boxShadow: "0 0 15px rgba(255, 255, 255, 0.6)",
         color: "#fff0f5",
-        width: "30vw",
-        height: "30vh",
         zIndex: 1
     };
 
@@ -45,7 +43,8 @@ export default function MarkPicker({onPick}: { onPick: (mark: "X" | "O") => void
                         fontSize: "3rem",
                         borderRadius: 20,
                         cursor: "pointer",
-                        userSelect: "none",
+                        width: "30vw",
+                        height: "30vh",
                         ...(hovered === mark
                             ? bigStyle
                             : hovered === null
@@ -66,9 +65,12 @@ export default function MarkPicker({onPick}: { onPick: (mark: "X" | "O") => void
                         damping: 14
                     }}
                     onHoverStart={() => setHovered(mark as "X" | "O")}
-                    onClick={() => setIsGone(true)}
+                    onClick={() => {
+                        setHovered(mark as "X" | "O")
+                        setIsGone(true)
+                    }}
                     onAnimationComplete={() => {
-                        if (isGone) onPick(mark as "X" | "O");
+                        if (isGone) onPick(hovered);
                     }}
                 >
                     {mark}

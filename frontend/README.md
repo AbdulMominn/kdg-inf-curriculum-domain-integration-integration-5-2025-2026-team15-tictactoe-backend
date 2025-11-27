@@ -11,3 +11,5 @@ cd .\frontend\frontend-vite\
 npm run dev
 
 before testing make sure that backend runs
+
+The link: http://localhost:5173/tictactoe

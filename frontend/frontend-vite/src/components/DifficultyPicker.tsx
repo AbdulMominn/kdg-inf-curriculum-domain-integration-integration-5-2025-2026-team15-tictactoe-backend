@@ -73,9 +73,12 @@ export default function DifficultyPicker({onPick}: { onPick: (lvl: "easy" | "med
                         damping: 14
                     }}
                     onHoverStart={() => setHovered(level as any)}
-                    onClick={() => setIsGone(true)}
+                    onClick={() => {
+                        setHovered(level as any);
+                        setIsGone(true);
+                    }}
                     onAnimationComplete={() => {
-                        if (isGone) onPick(level as "easy" | "medium" | "hard");
+                        if (isGone) onPick(hovered);
                     }}
                 >
                     {level.toUpperCase()}

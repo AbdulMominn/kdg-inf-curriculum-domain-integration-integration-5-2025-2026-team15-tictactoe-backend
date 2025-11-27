@@ -41,9 +41,12 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
     const [winner, setWinner] = useState<string | null>(null);
     const [tie, setTie] = useState(false);
 
+    const apiUrl = import.meta.env.VITE_API_URL;
+    console.log("log: ", apiUrl);
+
 
     function startGame(vs_cpu: boolean, player_mark: string, cpu_skill: string) {
-        fetch("http://localhost:8000/start", {
+        fetch(apiUrl + "/start", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({vs_cpu: vs_cpu, player_mark: player_mark, cpu_skill: cpu_skill}),
@@ -92,7 +95,7 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
             setCurrentPlayer(player2.mark as "X" | "O"); //ignore the error
 
             // Call backend
-            const res = await fetch("http://127.0.0.1:8000/move", {
+            const res = await fetch(apiUrl + "/move", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({row, col}),
@@ -108,7 +111,7 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
             setWinner(data.winner);
             setTie(data.tie);
         } else {
-            const res = await fetch("http://127.0.0.1:8000/move", {
+            const res = await fetch(apiUrl + "/move", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({row, col}),
