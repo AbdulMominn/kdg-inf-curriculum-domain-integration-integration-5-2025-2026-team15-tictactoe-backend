@@ -3,8 +3,8 @@ from pydantic import BaseModel
 import random
 import uvicorn
 import math
-import copy
-from typing import List, Optional
+from typing import Optional
+from uuid import uuid4
 
 app = FastAPI(title="Tic Tac Toe API")
 
@@ -21,10 +21,12 @@ app.add_middleware(
 # ======== MODELS ========
 
 class Move(BaseModel):
+    game_id: str
     row: int
     col: int
 
 class GameState(BaseModel):
+    game_id: str
     board: list[list[str]]
     current_player: str
     winner: str | None
@@ -221,8 +223,9 @@ class Game:
             return True
         return False
 
-    def get_state(self):
+    def get_state(self, game_id: str):
         return {
+            "game_id": game_id,
             "board": self.board,
             "current_player": self.current_player.mark,
             "winner": self.winner,
@@ -231,40 +234,53 @@ class Game:
 
 # ======== GLOBAL GAME INSTANCE ========
 
-game: Game | None = None
+games: dict[str, Game] = {}
 
 # ======== API ROUTES ========
 
 @app.post("/start", response_model=GameState)
 def start_game(req: StartGameRequest):
-    global game
     if req.player_mark.upper() not in ["X", "O"]:
         raise HTTPException(status_code=400, detail="Mark must be X or O")
-    game = Game(vs_cpu=req.vs_cpu, player_mark=req.player_mark.upper(), cpu_skill=req.cpu_skill)
-    return game.get_state()
+
+    game_id = str(uuid4())
+    game = Game(
+        vs_cpu=req.vs_cpu,
+        player_mark=req.player_mark.upper(),
+        cpu_skill=req.cpu_skill
+    )
+
+    games[game_id] = game
+    return game.get_state(game_id)
 
 @app.get("/state", response_model=GameState)
-def get_state():
-    if not game:
-        raise HTTPException(status_code=400, detail="No active game")
-    return game.get_state()
+def get_state(game_id: str):
+    if game_id not in games:
+        raise HTTPException(404, "Game not found")
+    return games[game_id].get_state(game_id)
 
 @app.post("/move", response_model=GameState)
 def make_move(move: Move):
-    global game
-    if not game:
-        raise HTTPException(status_code=400, detail="No active game")
+    if move.game_id not in games:
+        raise HTTPException(404, "Game not found")
+
+    game = games[move.game_id]
+
     r, c = move.row, move.col
+
     if not (0 <= r <= 2 and 0 <= c <= 2):
         raise HTTPException(status_code=400, detail="Row and col must be 0,1,2")
+
     if game.current_player.type == "computer":
         raise HTTPException(status_code=400, detail="It's not the human's turn")
+
     if not game.current_player.place_mark(game.board, r, c):
         raise HTTPException(status_code=400, detail="Cell already taken")
+
     game.clicks += 1
 
     if game.check_game():
-        return game.get_state()
+        return game.get_state(move.game_id)
 
     # switch to next player
     game.swap_turn()
@@ -275,11 +291,17 @@ def make_move(move: Move):
         game.challenger.place_mark(game.board, r, c)
         game.clicks += 1
         if game.check_game():
-            return game.get_state()
+            return game.get_state(move.game_id)
         game.swap_turn()
 
-    return game.get_state()
+    state = game.get_state(move.game_id)
+
+    # delete the game if finished
+    if state["winner"] or state["tie"]:
+        del games[move.game_id]
+
+    return state
 
 # this for testing without docker
-#if __name__ == "__main__":
-#    uvicorn.run("__main__:app", host="127.0.0.1", port=8000, reload=True)
+if __name__ == "__main__":
+    uvicorn.run("__main__:app", host="127.0.0.1", port=8000, reload=True)

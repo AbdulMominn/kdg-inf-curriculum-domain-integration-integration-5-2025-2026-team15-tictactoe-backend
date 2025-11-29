@@ -15,7 +15,10 @@ def deterministic_random_seed():
 def test_start_defaults():
     resp = client.post("/start", json={})
     assert resp.status_code == 200
+
     data = resp.json()
+
+    assert data["game_id"] is not None
     assert "board" in data and len(data["board"]) == 3 and all(len(row) == 3 for row in data["board"])
     assert data["current_player"] in ("X", "O")
     assert data["winner"] is None
@@ -30,30 +33,43 @@ def test_two_player_cell_taken():
     # start two-player game
     resp = client.post("/start", json={"vs_cpu": "false"})
     assert resp.status_code == 200
+
+    game_id = resp.json().get("game_id")
+
     # first player places at 0,0
-    r1 = client.post("/move", json={"row": 0, "col": 0})
+    r1 = client.post("/move", json={"game_id": game_id, "row": 0, "col": 0})
     assert r1.status_code == 200
+
     # second player (other human) tries same cell -> should be rejected
-    r2 = client.post("/move", json={"row": 0, "col": 0})
+    r2 = client.post("/move", json={"game_id": game_id, "row": 0, "col": 0})
     assert r2.status_code == 400
     assert "Cell already taken" in r2.json().get("detail", "")
 
 def test_move_out_of_bounds():
-    client.post("/start", json={"vs_cpu": "false"})
-    resp = client.post("/move", json={"row": 3, "col": 0})
-    assert resp.status_code == 400
-    assert "Row and col must be 0,1,2" in resp.json().get("detail", "")
+    resp = client.post("/start", json={"vs_cpu": "false"})
+
+    game_id = resp.json().get("game_id")
+
+    r1 = client.post("/move", json={"game_id": game_id, "row": 3, "col": 0})
+    assert r1.status_code == 400
+    assert "Row and col must be 0,1,2" in r1.json().get("detail", "")
 
 def test_vs_cpu_move_happens():
     # start vs CPU with easy skill for speed
     resp = client.post("/start", json={"vs_cpu": "true", "player_mark": "X", "cpu_skill": "easy"})
     assert resp.status_code == 200
+
+    game_id = resp.json().get("game_id")
+
     # human plays at 0,0
-    r = client.post("/move", json={"row": 0, "col": 0})
+    r = client.post("/move", json={"game_id": game_id, "row": 0, "col": 0})
     assert r.status_code == 200
+
     data = r.json()
+
     # human move applied
     assert data["board"][0][0] == "X"
+
     # CPU should have placed one O somewhere
     flat = [c for row in data["board"] for c in row]
     assert flat.count("O") >= 1
