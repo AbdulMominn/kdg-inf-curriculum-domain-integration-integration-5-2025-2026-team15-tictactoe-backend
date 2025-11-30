@@ -5,6 +5,7 @@ import uvicorn
 import math
 from typing import Optional
 from uuid import uuid4
+from datetime import datetime, timedelta
 
 app = FastAPI(title="Tic Tac Toe API")
 
@@ -234,12 +235,20 @@ class Game:
 
 # ======== GLOBAL GAME INSTANCE ========
 
-games: dict[str, Game] = {}
+games: dict[str, tuple[Game, datetime]] = {}
+
+def cleanup_old_games():
+    now = datetime.utcnow()
+    expired = [gid for gid, (_, ts) in games.items() if now - ts > timedelta(minutes=5)]
+    for gid in expired:
+        del games[gid]
 
 # ======== API ROUTES ========
 
 @app.post("/start", response_model=GameState)
 def start_game(req: StartGameRequest):
+    cleanup_old_games()
+
     if req.player_mark.upper() not in ["X", "O"]:
         raise HTTPException(status_code=400, detail="Mark must be X or O")
 
@@ -250,21 +259,25 @@ def start_game(req: StartGameRequest):
         cpu_skill=req.cpu_skill
     )
 
-    games[game_id] = game
+    games[game_id] = (game, datetime.utcnow())
+
+    game, created_at = games[game_id]
     return game.get_state(game_id)
 
 @app.get("/state", response_model=GameState)
 def get_state(game_id: str):
     if game_id not in games:
         raise HTTPException(404, "Game not found")
-    return games[game_id].get_state(game_id)
+
+    game, created_at = games[game_id]
+    return game.get_state(game_id)
 
 @app.post("/move", response_model=GameState)
 def make_move(move: Move):
     if move.game_id not in games:
         raise HTTPException(404, "Game not found")
 
-    game = games[move.game_id]
+    game, created_at = games[move.game_id]
 
     r, c = move.row, move.col
 

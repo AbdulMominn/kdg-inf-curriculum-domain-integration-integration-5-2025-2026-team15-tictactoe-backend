@@ -5,6 +5,7 @@ import GameOverOverlay from "./GameOverOverlay.tsx";
 import bgImage from "../assets/background_tictactoe.jpg";
 
 interface GameState {
+    game_id: string;
     board: string[][];
     current_player: "X" | "O";
     winner: string | null;
@@ -40,6 +41,7 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
     const [currentPlayer, setCurrentPlayer] = useState<"X" | "O">("X");
     const [winner, setWinner] = useState<string | null>(null);
     const [tie, setTie] = useState(false);
+    const [gameId, setGameId] = useState<string | null>(null);
 
     const apiUrl = import.meta.env.VITE_API_URL;
     console.log("log: ", apiUrl);
@@ -53,6 +55,7 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
         })
             .then(res => res.json())
             .then((data: GameState) => {
+                setGameId(data.game_id)
                 setBoard(data.board);
                 setCurrentPlayer(data.current_player);
                 setWinner(data.winner);
@@ -65,6 +68,8 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
     }, [vsCpu, userMark, cpuSkill]);
 
     async function makeMove(row: number, col: number) {
+        if (!gameId) return;
+
         if (winner || tie) return;
 
         if (board[row][col].toString().toUpperCase() == "X" || board[row][col].toString().toUpperCase() == "O") return;
@@ -98,7 +103,7 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
             const res = await fetch(apiUrl + "/move", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({row, col}),
+                body: JSON.stringify({game_id: gameId, row, col}),
             });
             const data: GameState = await res.json();
 
@@ -114,7 +119,7 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
             const res = await fetch(apiUrl + "/move", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({row, col}),
+                body: JSON.stringify({game_id: gameId, row, col}),
             });
             const data: GameState = await res.json();
 
@@ -184,6 +189,7 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
                 userMark={player1.mark}
                 onRestart={() => {
                     // reset board & state
+                    setGameId(null);
                     setCurrentPlayer("X")
                     setBoard([["", "", ""], ["", "", ""], ["", "", ""]]);
                     setWinner(null);
