@@ -5,19 +5,23 @@ services:
     container_name: tictactoe-api
     image: python:3.11-slim
     volumes:
-      - ../backend:/app
+      - ..:/app
     working_dir: /app
     restart: always
     ports:
       - "8000:8000"
     networks:
       - tictactoe-net
+    environment:
+      - AI_SERVICE_URL=http://ai-service:8080
+    depends_on:
+      - ai-service
     command:
       - sh
       - -c
       - |
-        pip install --no-cache-dir fastapi uvicorn[standard] pydantic &&
-        python -m uvicorn tictactoe_api:app --host 0.0.0.0 --port 8000
+        pip install --no-cache-dir fastapi uvicorn[standard] pydantic httpx &&
+        python -m uvicorn backend.tictactoe_api:app --host 0.0.0.0 --port 8000
 
   tictactoe-frontend:
     container_name: tictactoe-frontend
@@ -40,6 +44,13 @@ services:
       npm run build &&
       npm run preview -- --host 0.0.0.0 --port 4173
       "
+
+  ai-service:
+    image: ai-service:latest
+    ports:
+      - "8080:8080"
+    networks:
+      - tictactoe-net
 
 networks:
   tictactoe-net:
