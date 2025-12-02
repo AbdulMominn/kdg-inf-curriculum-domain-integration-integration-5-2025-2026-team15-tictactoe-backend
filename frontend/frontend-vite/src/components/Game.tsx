@@ -37,25 +37,21 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
         isTurn: false
     };
 
+    const [gameId, setGameId] = useState<string>("");
     const [board, setBoard] = useState<string[][]>([["", "", ""], ["", "", ""], ["", "", ""]]);
     const [currentPlayer, setCurrentPlayer] = useState<"X" | "O">("X");
     const [winner, setWinner] = useState<string | null>(null);
     const [tie, setTie] = useState(false);
-    const [gameId, setGameId] = useState<string | null>(null);
-
-    const apiUrl = import.meta.env.VITE_API_URL;
-    console.log("log: ", apiUrl);
-
 
     function startGame(vs_cpu: boolean, player_mark: string, cpu_skill: string) {
-        fetch(apiUrl + "/start", {
+        fetch("http://localhost:8000/start", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify({vs_cpu: vs_cpu, player_mark: player_mark, cpu_skill: cpu_skill}),
         })
             .then(res => res.json())
             .then((data: GameState) => {
-                setGameId(data.game_id)
+                setGameId(data.game_id);
                 setBoard(data.board);
                 setCurrentPlayer(data.current_player);
                 setWinner(data.winner);
@@ -68,8 +64,6 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
     }, [vsCpu, userMark, cpuSkill]);
 
     async function makeMove(row: number, col: number) {
-        if (!gameId) return;
-
         if (winner || tie) return;
 
         if (board[row][col].toString().toUpperCase() == "X" || board[row][col].toString().toUpperCase() == "O") return;
@@ -79,44 +73,37 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
         }
 
         if (vsCpu) {
-            //Immediate human move
             setBoard(prev => {
                 const newBoard = [["", "", ""], ["", "", ""], ["", "", ""]];
                 for (let r = 0; r < prev.length; r++) {
-                    newBoard[r] = []; // create a new row
+                    newBoard[r] = [];
                     for (let c = 0; c < prev[r].length; c++) {
                         if (r === row && c === col) {
-                            // apply the human move
-                            newBoard[r][c] = player1.mark; //ignore the error
+                            newBoard[r][c] = player1.mark;
                         } else {
-                            // copy existing cell
                             newBoard[r][c] = prev[r][c];
                         }
                     }
                 }
-
                 return [...newBoard];
             });
-            setCurrentPlayer(player2.mark as "X" | "O"); //ignore the error
+            setCurrentPlayer(player2.mark as "X" | "O");
 
-            // Call backend
-            const res = await fetch(apiUrl + "/move", {
+            const res = await fetch("http://127.0.0.1:8000/move", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({game_id: gameId, row, col}),
             });
             const data: GameState = await res.json();
 
-            // Delay CPU move
             await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 1000));
 
-            // Apply CPU move
             setBoard(data.board);
             setCurrentPlayer(data.current_player);
             setWinner(data.winner);
             setTie(data.tie);
         } else {
-            const res = await fetch(apiUrl + "/move", {
+            const res = await fetch("http://127.0.0.1:8000/move", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({game_id: gameId, row, col}),
@@ -138,7 +125,6 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
                 return ["Opponent's turn", "Thinking..."];
             }
         } else {
-            // vs human
             if (currentPlayer === player1.mark) {
                 return ["Your turn", "Opponent's turn"];
             } else {
@@ -177,8 +163,8 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
                 }}
             />
 
-            <PlayerPanel player={player1} position="left" label={getPlayerLabels()[0]}/> {/* ignore the error */}
-            <PlayerPanel player={player2} position="right" label={getPlayerLabels()[1]}/> {/* ignore the error */}
+            <PlayerPanel player={player1} position="left" label={getPlayerLabels()[0]}/>
+            <PlayerPanel player={player2} position="right" label={getPlayerLabels()[1]}/>
 
             <Board board={board} player1Mark={player1.mark} player2Mark={player2.mark} onCellClick={makeMove}/>
 
@@ -188,8 +174,6 @@ export default function GamePage({vsCpu, cpuSkill, userMark, onGoToMenu}: GamePa
                 vsCpu={vsCpu}
                 userMark={player1.mark}
                 onRestart={() => {
-                    // reset board & state
-                    setGameId(null);
                     setCurrentPlayer("X")
                     setBoard([["", "", ""], ["", "", ""], ["", "", ""]]);
                     setWinner(null);

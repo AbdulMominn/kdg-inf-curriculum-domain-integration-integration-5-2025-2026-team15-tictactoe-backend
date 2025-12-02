@@ -1,25 +1,27 @@
 name: Integration5
 
-# !!!IMPORTANT!!!
-# Wait a minute after the start of the containers
-# The frontend needs some time to start
-
 services:
   tictactoe-api:
     container_name: tictactoe-api
     image: python:3.11-slim
     volumes:
-      - ../backend:/app
+      - ..:/app
     working_dir: /app
     restart: always
+    ports:
+      - "8000:8000"
     networks:
       - tictactoe-net
+    environment:
+      - AI_SERVICE_URL=http://ai-service:8080
+    depends_on:
+      - ai-service
     command:
       - sh
       - -c
       - |
-        pip install --no-cache-dir fastapi uvicorn[standard] pydantic &&
-        python -m uvicorn tictactoe_api:app --host 0.0.0.0 --port 8000
+        pip install --no-cache-dir fastapi uvicorn[standard] pydantic httpx &&
+        python -m uvicorn backend.tictactoe_api:app --host 0.0.0.0 --port 8000
 
   tictactoe-frontend:
     container_name: tictactoe-frontend
@@ -28,6 +30,8 @@ services:
       - ../frontend/frontend-vite:/app
     working_dir: /app
     restart: always
+    ports:
+      - "3000:4173"
     networks:
       - tictactoe-net
     depends_on:
@@ -41,16 +45,10 @@ services:
       npm run preview -- --host 0.0.0.0 --port 4173
       "
 
-  proxy:
-    image: nginx:latest
-    container_name: proxy
+  ai-service:
+    image: ai-service:latest
     ports:
-      - "3000:80"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      - tictactoe-api
-      - tictactoe-frontend
+      - "8080:8080"
     networks:
       - tictactoe-net
 
