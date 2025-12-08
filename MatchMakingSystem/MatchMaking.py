@@ -5,10 +5,11 @@ from datetime import datetime, timedelta
 import threading
 import requests
 import uvicorn
+import os
 
 app = FastAPI(title="TicTacToe MatchMaking")
 
-TICTACTOE_API = "http://127.0.0.1:8000"
+TICTACTOE_API = os.getenv("API_URL", "http://127.0.0.1:8000")
 
 from fastapi.middleware.cors import CORSMiddleware
 

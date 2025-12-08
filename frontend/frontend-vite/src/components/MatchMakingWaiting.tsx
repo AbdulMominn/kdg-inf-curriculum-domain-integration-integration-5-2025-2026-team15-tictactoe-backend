@@ -15,24 +15,18 @@ interface LoadingGameProps {
     onCancel: () => void;
 }
 
-interface GameState {
-    game_id: string;
-    board: string[][];
-    current_player: "X" | "O";
-    winner: string | null;
-    tie: boolean;
-}
-
 export default function MatchmakingWaiting({vsCpu, cpuSkill, userMark, onGameReady, onCancel}: LoadingGameProps) {
 
     const pollerRef = useRef<number | null>(null);
+
+    const matchmakingUrl = import.meta.env.VITE_MATCHMAKING_URL;
 
     useEffect(() => {
 
         async function startOnlineMatchmaking() {
             console.log("Joining matchmaking queue...");
 
-            const res = await fetch("http://127.0.0.1:8001/matchmake", {
+            const res = await fetch(`${matchmakingUrl}/matchmake`, {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
@@ -59,7 +53,7 @@ export default function MatchmakingWaiting({vsCpu, cpuSkill, userMark, onGameRea
             // Otherwise poll every second
             pollerRef.current = window.setInterval(async () => {
                 const pollRes = await fetch(
-                    "http://127.0.0.1:8001/match-status/" + data.session_id
+                    `${matchmakingUrl}/match-status/${data.session_id}`
                 );
                 const poll = await pollRes.json();
 

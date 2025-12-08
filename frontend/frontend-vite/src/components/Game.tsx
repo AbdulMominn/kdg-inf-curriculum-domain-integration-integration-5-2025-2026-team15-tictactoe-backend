@@ -58,7 +58,7 @@ export default function GamePage({
     const pollerRef = useRef<number | null>(null);
 
     useEffect(() => {
-        if (onlinePick !== "online") return;
+        if (onlinePick !== "online") return; //idk if needed since the ai doesnt work
 
         pollerRef.current = window.setInterval(async () => {
             const res = await fetch(`${apiUrl}/state/${gameId}`);
@@ -82,7 +82,7 @@ export default function GamePage({
 
         if (board[row][col].toString().toUpperCase() == "X" || board[row][col].toString().toUpperCase() == "O") return;
 
-        if (vsCpu) {
+        if (vsCpu || (!vsCpu && onlinePick == "online")) {
             if (currentPlayer !== player1.mark) return;
         }
 

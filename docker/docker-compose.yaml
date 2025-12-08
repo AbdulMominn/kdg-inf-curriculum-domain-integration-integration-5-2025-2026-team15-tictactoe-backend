@@ -8,14 +8,13 @@ services:
       - ..:/app
     working_dir: /app
     restart: always
-    ports:
-      - "8000:8000"
+    # If you want to run on local
+    #    ports:
+    #      - "8000:8000"
     networks:
       - tictactoe-net
     environment:
-      - AI_SERVICE_URL=http://ai-service:8080
-    depends_on:
-      - ai-service
+      - AI_SERVICE_URL=http://tictactoe-ai-service:8080
     command:
       - sh
       - -c
@@ -30,8 +29,9 @@ services:
       - ../frontend/frontend-vite:/app
     working_dir: /app
     restart: always
-    ports:
-      - "3000:4173"
+    # If you want to run on local
+    #    ports:
+    #      - "3000:4173"
     networks:
       - tictactoe-net
     depends_on:
@@ -45,10 +45,47 @@ services:
       npm run preview -- --host 0.0.0.0 --port 4173
       "
 
-  ai-service:
-    image: ai-service:latest
+#  tictactoe-ai-service:
+#    container_name: tictactoe-ai-service
+#    image: ai-service:latest
+# If you want to run on local
+#    ports:
+#      - "8080:8080"
+#    networks:
+#      - tictactoe-net
+
+  tictactoe-matchmaking:
+    container_name: tictactoe-matchmaking
+    image: python:3.11-slim
+    volumes:
+      - ../MatchMakingSystem:/app
+    working_dir: /app
+    environment:
+      - API_URL=http://tictactoe-api:8000
+    restart: always
+    # If you want to run on local
+    #    ports:
+    #      - "8001:8001"
+    networks:
+      - tictactoe-net
+    command:
+      - sh 
+      - -c
+      - |
+        pip install --no-cache-dir fastapi uvicorn[standard] pydantic httpx requests &&
+        python -m uvicorn MatchMaking:app --host 0.0.0.0 --port 8001
+
+  proxy:
+    image: nginx:latest
+    container_name: proxy
     ports:
-      - "8080:8080"
+      - "3000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - tictactoe-api
+      - tictactoe-frontend
+      - tictactoe-matchmaking
     networks:
       - tictactoe-net
 
