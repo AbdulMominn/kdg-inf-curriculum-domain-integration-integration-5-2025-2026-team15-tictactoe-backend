@@ -14,6 +14,8 @@ interface GameState {
 
 
 interface GamePageProps {
+    username: string;
+    opponent_name: string;
     vsCpu: boolean;
     userMark: "X" | "O";
     onlinePick: "local" | "online";
@@ -23,24 +25,29 @@ interface GamePageProps {
 }
 
 export default function GamePage({
+                                     username,
+                                     opponent_name,
                                      vsCpu, userMark, onlinePick,
                                      initialState,
                                      onGoToMenu,
                                      onRestart
 }: GamePageProps) {
 
-    const player1Mark = vsCpu && userMark ? userMark as "X" | "O" : "X" as "X" | "O";
-    const player2Mark = vsCpu
-        ? (userMark === "X" ? "O" : "X") as "X" | "O"
-        : "O" as "X" | "O";
+    const player1Mark = vsCpu && userMark ? userMark as "X" | "O" :
+        (onlinePick == "online" && userMark ? userMark as "X" | "O" :
+        "X" as "X" | "O");
+    const player2Mark = vsCpu ?
+        (player1Mark === "X" ? "O" : "X") as "X" | "O" :
+        (onlinePick == "online" ? (player1Mark === "X" ? "O" : "X") as "X" | "O" :
+        "O" as "X" | "O");
 
     const player1 = {
-        name: vsCpu ? "You" : "Player 1",
+        name: vsCpu ? "You" : (onlinePick == "local" ? "Player 1" : username),
         mark: player1Mark,
         isTurn: true
     };
     const player2 = {
-        name: vsCpu ? "Opponent" : "Player 2",
+        name: vsCpu ? "computer" : (onlinePick == "local" ? "Player 2" : opponent_name),
         mark: player2Mark,
         isTurn: false
     };

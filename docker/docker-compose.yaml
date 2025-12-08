@@ -8,9 +8,9 @@ services:
       - ..:/app
     working_dir: /app
     restart: always
-    # If you want to run on local
-    #    ports:
-    #      - "8000:8000"
+# If you want to run on local
+#    ports:
+#      - "8000:8000"
     networks:
       - tictactoe-net
     environment:
@@ -29,9 +29,9 @@ services:
       - ../frontend/frontend-vite:/app
     working_dir: /app
     restart: always
-    # If you want to run on local
-    #    ports:
-    #      - "3000:4173"
+# If you want to run on local
+#    ports:
+#      - "3000:4173"
     networks:
       - tictactoe-net
     depends_on:
@@ -45,14 +45,14 @@ services:
       npm run preview -- --host 0.0.0.0 --port 4173
       "
 
-#  tictactoe-ai-service:
-#    container_name: tictactoe-ai-service
-#    image: ai-service:latest
+  tictactoe-ai-service:
+    container_name: tictactoe-ai-service
+    image: ai-service:latest
 # If you want to run on local
 #    ports:
 #      - "8080:8080"
-#    networks:
-#      - tictactoe-net
+    networks:
+      - tictactoe-net
 
   tictactoe-matchmaking:
     container_name: tictactoe-matchmaking
@@ -63,9 +63,11 @@ services:
     environment:
       - API_URL=http://tictactoe-api:8000
     restart: always
-    # If you want to run on local
-    #    ports:
-    #      - "8001:8001"
+# If you want to run on local
+#    ports:
+#      - "8001:8001"
+    depends_on:
+      - tictactoe-api
     networks:
       - tictactoe-net
     command:
@@ -85,6 +87,7 @@ services:
     depends_on:
       - tictactoe-api
       - tictactoe-frontend
+      - tictactoe-ai-service
       - tictactoe-matchmaking
     networks:
       - tictactoe-net

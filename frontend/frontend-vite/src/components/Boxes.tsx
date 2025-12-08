@@ -7,6 +7,10 @@ import MatchmakingWaiting from "./MatchMakingWaiting.tsx";
 import LoadingGame from "./LoadingGame.tsx";
 import Game from "./Game";
 
+interface BoxesProps {
+    username: string;
+}
+
 interface GameState {
     game_id: string;
     board: string[][];
@@ -15,9 +19,11 @@ interface GameState {
     tie: boolean;
 }
 
-export default function Boxes() {
+export default function Boxes({ username }: BoxesProps) {
     const [step, setStep] = useState<"mode" | "difficulty" | "pickOnline" | "mark" | "loading" | "matchmaking" | "game">("mode");
 
+    const userName = username;
+    const [opponentName, setOpponentName] = useState<string>("");
     const [vsCpu, setVsCpu] = useState<boolean | null>(null);
     const [cpuSkill, setCpuSkill] = useState<"easy" | "medium" | "hard" | null>(null);
     const [playerMark, setPlayerMark] = useState<"X" | "O" | null>(null);
@@ -66,8 +72,16 @@ export default function Boxes() {
                 vsCpu={vsCpu!}
                 cpuSkill={cpuSkill ?? "medium"}
                 userMark={playerMark!}
-                onGameReady={(gameState) => {
-                    setGameState(gameState);
+                userName={userName}
+                onGameReady={(data) => {
+                    setOpponentName(data.opponent_name);
+                    setGameState({
+                        game_id: data.game_id,
+                        board: data.board,
+                        current_player: data.current_player,
+                        winner: data.winner,
+                        tie: data.tie
+                    });
                     setStep("game");
                 }}
                 onCancel={() => {
@@ -86,6 +100,8 @@ export default function Boxes() {
 
             {step === "game" && vsCpu !== null && playerMark !== null && (
                 <Game
+                    username={userName}
+                    opponent_name={opponentName}
                     vsCpu={vsCpu}
                     userMark={playerMark}
                     onlinePick={onlinePick ?? "local"}

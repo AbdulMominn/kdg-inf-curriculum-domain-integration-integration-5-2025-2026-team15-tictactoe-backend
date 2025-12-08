@@ -5,7 +5,9 @@ interface LoadingGameProps {
     vsCpu: boolean;
     cpuSkill?: "easy" | "medium" | "hard";
     userMark: "X" | "O";
+    userName: string;
     onGameReady: (data: {
+        opponent_name: string,
         game_id: string;
         board: string[][];
         current_player: "X" | "O";
@@ -15,7 +17,14 @@ interface LoadingGameProps {
     onCancel: () => void;
 }
 
-export default function MatchmakingWaiting({vsCpu, cpuSkill, userMark, onGameReady, onCancel}: LoadingGameProps) {
+export default function MatchmakingWaiting({
+                                               vsCpu,
+                                               cpuSkill,
+                                               userMark,
+                                               userName,
+                                               onGameReady,
+                                               onCancel
+                                           }: LoadingGameProps) {
 
     const pollerRef = useRef<number | null>(null);
 
@@ -30,7 +39,7 @@ export default function MatchmakingWaiting({vsCpu, cpuSkill, userMark, onGameRea
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
-                    username: "player1",
+                    username: userName,
                     mark: userMark
                 })
             });
@@ -40,7 +49,7 @@ export default function MatchmakingWaiting({vsCpu, cpuSkill, userMark, onGameRea
             // If instantly matched
             if (data.status === "found") {
                 onGameReady({
-                    //username?
+                    opponent_name: data.opponent_name,
                     game_id: data.game_id,
                     board: data.board,
                     current_player: data.current_player,
@@ -61,7 +70,7 @@ export default function MatchmakingWaiting({vsCpu, cpuSkill, userMark, onGameRea
                     if (pollerRef.current) clearInterval(pollerRef.current);
 
                     onGameReady({
-                        //username?
+                        opponent_name: poll.opponent_name,
                         game_id: poll.game_id,
                         board: poll.board,
                         current_player: poll.current_player,
@@ -73,6 +82,10 @@ export default function MatchmakingWaiting({vsCpu, cpuSkill, userMark, onGameRea
         }
 
         startOnlineMatchmaking();
+
+        return () => {
+            if (pollerRef.current) clearInterval(pollerRef.current);
+        };
     }, [vsCpu, cpuSkill, userMark, onGameReady])
 
     return (

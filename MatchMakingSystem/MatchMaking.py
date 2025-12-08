@@ -29,6 +29,7 @@ class Request(BaseModel):
 
 class PollingState(BaseModel):
     status: str = "waiting"  # waiting/found
+    opponent_name: str
     session_id: str
     mark: str = "X"
     game_id: str
@@ -88,6 +89,7 @@ def matchmake(req: Request):
 
             return PollingState(
                 status="found",
+                opponent_name=opponent["username"],
                 session_id=session_id,
                 mark=mark,
                 game_id=game_id,
@@ -103,6 +105,7 @@ def matchmake(req: Request):
     # Tell frontend to start polling
     return PollingState(
         status="waiting",
+        opponent_name="",
         session_id=session_id,
         mark=mark,
         game_id="",
@@ -119,8 +122,12 @@ def match_status(session_id: str):
         if session_id in game["session_ids"]:
             st = game["state"]
 
+            opponent_session = next(sid for sid in game["session_ids"] if sid != session_id)
+            opponent_name = game["players"][opponent_session]["username"]
+
             return PollingState(
                 status="found",
+                opponent_name=opponent_name,
                 session_id=session_id,
                 mark=game["players"][session_id]["mark"],
                 game_id=game_id,
@@ -132,6 +139,7 @@ def match_status(session_id: str):
 
     return PollingState(
         status="waiting",
+        opponent_name="",
         session_id=session_id,
         mark="",
         game_id="",
