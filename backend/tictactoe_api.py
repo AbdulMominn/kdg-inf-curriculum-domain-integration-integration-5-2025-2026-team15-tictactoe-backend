@@ -5,7 +5,9 @@ import uvicorn
 import math
 from typing import Optional
 from uuid import uuid4
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+from database import get_session, GameDB, MoveDB
 
 app = FastAPI(title="Tic Tac Toe API")
 
@@ -232,6 +234,99 @@ class Game:
             "winner": self.winner,
             "tie": self.tie
         }
+# ========= database helpesr ===========
+
+def serialize_state(game: Game) -> dict:
+    """ json-serializable snapchot of current game state"""
+    return {
+        "board": game.board,
+        "current_player": game.current_player.mark,
+        "winner": game.winner,
+        "tie": game.tie,
+        "vs_cpu": game.vs_cpu
+    }
+
+def create_game_in_db(game_id: str, game: Game):
+    """insert row into games when a game starts"""
+    session = get_session()
+    try:
+        if game.vs_cpu:
+            if game.main_player.mark.upper() == "X":
+                player_x_type = "human"
+                player_x_type = "computer"
+                player_x_skill = None
+                player_o_skill = getattr(game.challenger,"simulations", None)
+            else:
+                player_x_type = "computer"
+                player_o_type = "human"
+                player_x_skill = getattr(game.challenger,"simulations", None)
+                player_o_skill = None
+        else:
+            player_x_type = "human"
+            player_o_type = "human"
+            player_x_skill = None
+            player_o_skill = None
+
+        db_game = GameDB(
+            game_id=game_id,
+            player_x_type=player_x_type,
+            player_o_type=player_o_type,
+            player_x_skill=player_x_skill,
+            player_o_skill=player_o_skill,
+            started_at=datetime.now(timezone.utc),
+            finished_at=None,
+            result=None,
+            total_moves=0
+        )
+        session.add(db_game)
+        session.commit()
+    finally:
+        session.close()
+
+def safe_move_to_db(
+    game_id:str,
+    move_number:int,
+    player_mark:str,
+    player_type:str,
+    ai_skill:str | None,
+    row:int,
+    col:int,
+    state_before:dict,
+    state_after:dict,
+    legal_actions:list[tuple[[int], [int]]] | None,
+    evaluation_value:float | None = None,
+    ):
+    session = get_session()
+    try:
+       db_move = MoveDB(
+       game_id=game_id,
+       move_number=move_number,
+       player_mark=player_mark,
+       player_type=player_type,
+        ai_skill=ai_skill,
+        row=row,
+           col=col,
+           state_before=state_before,
+           state_after=state_after,
+           legal_actions=legal_actions,
+           evaluation_value=evaluation_value
+    )
+       session.add(db_move)
+       session.commit()
+    finally:
+        session.close()
+
+def finish_game_in_db(game_id: str, result: str | None, total_moves: int):
+    session = get_session()
+    try:
+        db_game = session.get(GameDB, game_id)
+        if db_game:
+            db_game.finished_at= datetime.utcnow()
+            db_game.result= result if result is not None else "draw"
+            db_game.total_moves = total_moves
+            session.commit()
+    finally:
+        session.close()
 
 # ======== GLOBAL GAME INSTANCE ========
 
@@ -262,6 +357,8 @@ def start_game(req: StartGameRequest):
     games[game_id] = (game, datetime.utcnow())
 
     game, created_at = games[game_id]
+    create_game_in_db(game_id, game)
+
     return game.get_state(game_id)
 
 @app.get("/state", response_model=GameState)
@@ -287,30 +384,79 @@ def make_move(move: Move):
     if game.current_player.type == "computer":
         raise HTTPException(status_code=400, detail="It's not the human's turn")
 
+    #humand move
+    state_before=serialize_state(game)
+    legal_before=legal_moves(game.board)
+    move_number=game.clicks +1
+
     if not game.current_player.place_mark(game.board, r, c):
         raise HTTPException(status_code=400, detail="Cell already taken")
 
     game.clicks += 1
+    state_after = serialize_state(game)
+
+    #safe human move
+    safe_move_to_db(
+        game_id=move.game_id,
+        move_number=move_number,
+        player_mark=game.current_player.mark,
+        player_type="human",
+        ai_skill=None,
+        row=r,
+        col=c,
+        state_before=state_before,
+        state_after=state_after,
+        legal_actions=legal_before
+    )
 
     if game.check_game():
-        return game.get_state(move.game_id)
+        finish_game_in_db(move.game_id, result=game.winner, total_moves=game.clicks)
+        result_state=game.get_state(move.game_id)
+        del games[move.game_id]
+        return result_state
 
     # switch to next player
     game.swap_turn()
 
     # CPU move if vs CPU and it's CPU's turn
     if game.vs_cpu and game.current_player.type == "computer":
-        r, c = game.challenger.apply_logic(game.board)
-        game.challenger.place_mark(game.board, r, c)
+        state_before_cpu=serialize_state(game)
+        legal_before_cpu=legal_moves(game.board)
+        move_number_cpu=game.clicks +1
+
+        r_cpu, c_cpu = game.challenger.apply_logic(game.board)
+        game.challenger.place_mark(game.board, r_cpu, c_cpu)
         game.clicks += 1
+        state_after_cpu = serialize_state(game)
+
+        ai_skill_str = str(game.challenger.simulations)
+
+        safe_move_to_db(
+            game_id=move.game_id,
+            move_number=move_number_cpu,
+            player_mark=game.challenger.mark,
+            player_type="computer",
+            ai_skill=ai_skill_str,
+            row=r_cpu,
+            col=c_cpu,
+            state_before=state_before_cpu,
+            state_after=state_after_cpu,
+            legal_actions=legal_before_cpu
+        )
+
         if game.check_game():
-            return game.get_state(move.game_id)
+            finish_game_in_db(move.game_id, result=game.winner, total_moves=game.clicks)
+            result_state=game.get_state(move.game_id)
+            del games[move.game_id]
+            return result_state
+
         game.swap_turn()
 
     state = game.get_state(move.game_id)
 
     # delete the game if finished
     if state["winner"] or state["tie"]:
+        finish_game_in_db(move.game_id, result=state["winner"], total_moves=game.clicks)
         del games[move.game_id]
 
     return state

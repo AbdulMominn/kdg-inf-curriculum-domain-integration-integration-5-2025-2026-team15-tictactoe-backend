@@ -13,12 +13,16 @@ services:
     working_dir: /app
     restart: always
     networks:
-      - tictactoe-net
+      - tictactoe-network
+    environment:
+      - DATABASE_URL=postgresql://user:password@ai_postgres:5432/tictactoe_ai
+    ports:
+      - "8000:8000"
     command:
       - sh
       - -c
       - |
-        pip install --no-cache-dir fastapi uvicorn[standard] pydantic &&
+        pip install --no-cache-dir fastapi uvicorn[standard] pydantic sqlalchemy psycopg2-binary &&
         python -m uvicorn tictactoe_api:app --host 0.0.0.0 --port 8000
 
   tictactoe-frontend:
@@ -29,7 +33,7 @@ services:
     working_dir: /app
     restart: always
     networks:
-      - tictactoe-net
+      - tictactoe-network
     depends_on:
       - tictactoe-api
     environment:
@@ -52,8 +56,8 @@ services:
       - tictactoe-api
       - tictactoe-frontend
     networks:
-      - tictactoe-net
+      - tictactoe-network
 
 networks:
-  tictactoe-net:
-    driver: bridge
+  tictactoe-network:
+    external: true
