@@ -1,6 +1,26 @@
 name: Integration5
 
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tictactoe-postgres
+    environment:
+      POSTGRES_DB: tictactoe
+      POSTGRES_USER: spring
+      POSTGRES_PASSWORD: spring
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../backend/data/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spring -d tictactoe"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tictactoe-net
+
   tictactoe-api:
     container_name: tictactoe-api
     image: python:3.11-slim
@@ -13,14 +33,23 @@ services:
     networks:
       - tictactoe-net
     environment:
-      - AI_SERVICE_URL=http://ai-service:8080
+      AI_SERVICE_URL: http://ai-service:8080
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: tictactoe
+      POSTGRES_USER: spring
+      POSTGRES_PASSWORD: spring
+      ML_API_URL: ${ML_API_URL:-http://localhost:8001}
     depends_on:
-      - ai-service
+      ai-service:
+        condition: service_started
+      postgres:
+        condition: service_healthy
     command:
       - sh
       - -c
       - |
-        pip install --no-cache-dir fastapi uvicorn[standard] pydantic httpx &&
+        pip install --no-cache-dir fastapi uvicorn[standard] pydantic httpx psycopg2-binary &&
         python -m uvicorn backend.tictactoe_api:app --host 0.0.0.0 --port 8000
 
   tictactoe-frontend:
@@ -37,7 +66,7 @@ services:
     depends_on:
       - tictactoe-api
     environment:
-      - CHOKIDAR_USEPOLLING=true
+      CHOKIDAR_USEPOLLING: true
     command: >
       sh -c "
       npm install &&
@@ -46,11 +75,15 @@ services:
       "
 
   ai-service:
+    container_name: ai-service
     image: ai-service:latest
-    ports:
-      - "8080:8080"
     networks:
       - tictactoe-net
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:
 
 networks:
   tictactoe-net:
