@@ -1,0 +1,5 @@
+outs:
+- md5: fa59fe461aa4acd3ecf7228a90dc33c4
+  size: 1525568
+  hash: md5
+  path: v2_games.parquet
