@@ -96,7 +96,7 @@ export default function HomePage() {
             </motion.h1>
 
             {/* Boxes appear after heading animation */}
-            {showBoxes && <Boxes/>}
+            {showBoxes && <Boxes username="Yoooo"/>}
         </div>
     );
 }

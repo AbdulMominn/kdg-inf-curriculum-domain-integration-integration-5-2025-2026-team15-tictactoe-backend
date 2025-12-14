@@ -2,14 +2,34 @@ import {useState} from "react";
 import ModeSelection from "./ModeSelection";
 import DifficultyPicker from "./DifficultyPicker";
 import MarkPicker from "./MarkPicker";
-import Game from "./Game"
+import OnlinePicker from "./OnlinePicker.tsx";
+import MatchmakingWaiting from "./MatchMakingWaiting.tsx";
+import LoadingGame from "./LoadingGame.tsx";
+import Game from "./Game";
 
-export default function Boxes() {
-    const [step, setStep] = useState<"mode" | "difficulty" | "mark" | "game">("mode");
+interface BoxesProps {
+    username: string;
+}
 
+interface GameState {
+    game_id: string;
+    board: string[][];
+    current_player: "X" | "O";
+    winner: string | null;
+    tie: boolean;
+}
+
+export default function Boxes({ username }: BoxesProps) {
+    const [step, setStep] = useState<"mode" | "difficulty" | "pickOnline" | "mark" | "loading" | "matchmaking" | "game">("mode");
+
+    const userName = username;
+    const [opponentName, setOpponentName] = useState<string>("");
     const [vsCpu, setVsCpu] = useState<boolean | null>(null);
     const [cpuSkill, setCpuSkill] = useState<"easy" | "medium" | "hard" | null>(null);
     const [playerMark, setPlayerMark] = useState<"X" | "O" | null>(null);
+    const [onlinePick, setOnlinePick] = useState<"local" | "online" | null>(null);
+
+    const [gameState, setGameState] = useState<GameState | null>(null);
 
     function handleModePick(cpu: boolean) {
         setVsCpu(cpu);
@@ -18,7 +38,7 @@ export default function Boxes() {
         } else {
             // Human-vs-human
             setPlayerMark("X");
-            setStep("game");
+            setStep("pickOnline");
         }
     }
 
@@ -29,27 +49,74 @@ export default function Boxes() {
 
     function handleMarkPick(mark: "X" | "O") {
         setPlayerMark(mark);
-        setStep("game");
+
+        if (!vsCpu) {
+            setStep("matchmaking")
+        } else {
+            setStep("loading");
+        }
+    }
+
+    function handleOnlinePick(pick: "local" | "online") {
+        setOnlinePick(pick);
+        setStep(pick == "local" ? "loading" : "mark")
     }
 
     return (
         <>
             {step === "mode" && <ModeSelection onPick={handleModePick}/>}
             {step === "difficulty" && <DifficultyPicker onPick={handleSkillPick}/>}
+            {step === "pickOnline" && <OnlinePicker onPick={handleOnlinePick}/>}
             {step === "mark" && <MarkPicker onPick={handleMarkPick}/>}
+            {step === "matchmaking" && <MatchmakingWaiting
+                vsCpu={vsCpu!}
+                cpuSkill={cpuSkill ?? "medium"}
+                userMark={playerMark!}
+                userName={userName}
+                onGameReady={(data) => {
+                    setOpponentName(data.opponent_name);
+                    setGameState({
+                        game_id: data.game_id,
+                        board: data.board,
+                        current_player: data.current_player,
+                        winner: data.winner,
+                        tie: data.tie
+                    });
+                    setStep("game");
+                }}
+                onCancel={() => {
+                    setStep("mode")
+                }}
+            />}
+            {step === "loading" && (
+                <LoadingGame
+                    vsCpu={vsCpu!}
+                    cpuSkill={cpuSkill ?? "medium"}
+                    userMark={playerMark!}
+                    onGameReady={(gameState) => {
+                        setGameState(gameState);
+                        setStep("game");
+                    }}/>)}
+
             {step === "game" && vsCpu !== null && playerMark !== null && (
                 <Game
+                    username={userName}
+                    opponent_name={opponentName}
                     vsCpu={vsCpu}
-                    cpuSkill={cpuSkill ?? "medium"}
                     userMark={playerMark}
+                    onlinePick={onlinePick ?? "local"}
+                    initialState={gameState!}
+                    onRestart={() =>
+                        onlinePick == "online" ? setStep("matchmaking") : setStep("loading")
+                    }
                     onGoToMenu={() => {
                         setVsCpu(null);
                         setCpuSkill("medium");
                         setPlayerMark(null);
-                        setStep("mode")
-                    }}
-                />
-            )}
+                        setOnlinePick(null);
+                        setGameState(null);
+                        setStep("mode");
+                    }}/>)}
         </>
     );
 }
