@@ -1,24 +1,38 @@
-# backend/data/repository.py
-from typing import Dict, Optional
+from typing import Optional, TYPE_CHECKING
 from uuid import uuid4
-from backend.services.game_service import GameService
+from backend.data.db_logger import DatabaseLogger
+import os
+
+if TYPE_CHECKING:
+    from backend.services.game_service import GameService
+
 
 class GameRepository:
     def __init__(self):
-        self._games: Dict[str, GameService] = {}
+        self._games: dict[str, "GameService"] = {}
 
-    def create(self, game_id: Optional[str], vs_cpu: bool, player_mark: str, cpu_skill: str) -> GameService:
+        # Initialize database logger if env vars are set
+        self.db_logger = None
+        if os.getenv("POSTGRES_HOST"):
+            try:
+                self.db_logger = DatabaseLogger()
+            except Exception as e:
+                print(f"Warning: Could not initialize database logger: {e}")
+
+    def create(self, game_id: Optional[str], vs_cpu: bool, player_mark: str, cpu_skill: str) -> "GameService":
+        from backend.services.game_service import GameService  # Import here to break circular dependency
+
         gid = game_id or str(uuid4())
-        svc = GameService(game_id=gid)  # Pass the game_id to constructor
+        svc = GameService(game_id=gid, db_logger=self.db_logger)
         svc.new_game(vs_cpu, player_mark, cpu_skill)
         self.put(gid, svc)
         return svc
 
-    def put(self, game_id: str, service: GameService) -> None:
+    def put(self, game_id: str, service: "GameService") -> None:
         self._games[game_id] = service
 
-    def get(self, game_id: str) -> GameService | None:
+    def get(self, game_id: str) -> Optional["GameService"]:
         return self._games.get(game_id)
 
-    def delete(self, game_id: str):
+    def delete(self, game_id: str) -> None:
         self._games.pop(game_id, None)

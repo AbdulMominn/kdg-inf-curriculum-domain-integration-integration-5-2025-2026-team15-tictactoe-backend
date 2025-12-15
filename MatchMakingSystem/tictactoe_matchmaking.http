@@ -1,0 +1,27 @@
+### Request match X
+POST http://127.0.0.1:8001/matchmake
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "hahah",
+  "mark": "X"
+}
+
+> {% client.global.set("session_x", response.body.session_id); %}
+
+### Request match O
+POST http://127.0.0.1:8001/matchmake
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "VerySeriousUser",
+  "mark": "O"
+}
+
+> {% client.global.set("session_o", response.body.session_id); %}
+
+### Player X polling
+GET http://127.0.0.1:8001/match-status/{{session_x}}
+Accept: application/json
