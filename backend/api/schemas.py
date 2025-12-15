@@ -9,6 +9,10 @@ class StartGameRequest(BaseModel):
     vs_cpu: bool = True
     player_mark: str = Field(default='X')
     cpu_skill: Literal['easy', 'medium', 'hard'] = 'easy'
+    X_player_id: str | None = None
+    X_player_name: str | None = None
+    O_player_id: str | None = None
+    O_player_name: str | None = None
 
     @field_validator('player_mark', mode='before')
     @classmethod
@@ -41,3 +45,7 @@ class GameState(BaseModel):
     current_player: str
     winner: str | None
     tie: bool
+    X_player_id: str | None = None
+    X_player_name: str | None = None
+    O_player_id: str | None = None
+    O_player_name: str | None = None

@@ -20,6 +20,10 @@ async def start(request: Request):
         vs_cpu=req.vs_cpu,
         player_mark=req.player_mark,
         cpu_skill=req.cpu_skill,
+        player_id=req.X_player_id or None,
+        player_name=req.X_player_name or None,
+        opponent_id=req.O_player_id or None,
+        opponent_name=req.O_player_name or None
     )
 
     return svc.state()

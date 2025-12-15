@@ -1,10 +1,15 @@
 import {motion} from "framer-motion"
 import {useState} from "react";
+//import { useSearchParams } from "react-router-dom";
 import bgImage from "../assets/background-tictactoe-2.webp";
 import Boxes from "../components/Boxes.tsx"
 
 export default function HomePage() {
     const [showBoxes, setShowBoxes] = useState(false);
+
+    //const [searchParams] = useSearchParams();
+
+
 
     return (
         <div

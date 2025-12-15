@@ -4,10 +4,11 @@ from datetime import datetime
 from backend.domain.player import Player, Computer
 from backend.core.tictactoe import winner_on_board, other_player
 from backend.data.repository import GameRepository
+from backend.rabbitMQ import publisher
 
 
 class GameService:
-    def __init__(self, game_id: Optional[str] = None, db_logger=None):
+    def __init__(self, game_id: Optional[str] = None, db_logger=None, mq=None):
         self.game_id = game_id or str(uuid4())
         self.board = [[" "] * 3 for _ in range(3)]
         self.clicks = 0
@@ -21,8 +22,11 @@ class GameService:
         self.db_logger = db_logger
         self.started_at = datetime.now()
         self.move_history = []
+        self.mq = mq or publisher
 
-    def new_game(self, vs_cpu: bool, player_mark: str, cpu_skill: str):
+    def new_game(self, vs_cpu: bool, player_mark: str, cpu_skill: str,
+                 player_id: str | None, player_name: str | None,
+                 opponent_id: str | None, opponent_name: str | None):
         self.board = [[" "] * 3 for _ in range(3)]
         self.clicks = 0
         self.winner = None
@@ -34,11 +38,11 @@ class GameService:
 
         pm = player_mark.upper()
         if vs_cpu:
-            self.main_player = Player(pm, alias="human")
+            self.main_player = Player(pm, alias=player_name or "human")
             self.challenger = Computer(other_player(pm), skill=cpu_skill)
         else:
-            self.main_player = Player("X", alias="player1")
-            self.challenger = Player("O", alias="player2")
+            self.main_player = Player("X", alias=player_name or "player1", player_id=player_id)
+            self.challenger = Player("O", alias=opponent_name or "player2", player_id=opponent_id)
 
         self.current_player = self.main_player if self.main_player.mark == "X" else self.challenger
 
@@ -51,6 +55,54 @@ class GameService:
                 started_at=self.started_at,
                 cpu_player_mark=self.challenger.mark if vs_cpu else None
             )
+
+        # RabbitMQ event - Start Game
+        if self.mq:
+            self.mq.publish(
+                routing_key="game.started",
+                payload={
+                    "game_id": self.game_id,
+                    "vs_cpu": vs_cpu,
+                    "player_mark": player_mark,
+                    "current_mark": self.current_player.mark,
+                    "cpu_skill": cpu_skill,
+                    "X_player_id": player_id,
+                    "X_player_name": player_name,
+                    "O_player_id": opponent_id,
+                    "O_player_name": opponent_name,
+                    "started_at": self.started_at.timestamp(),
+                }
+            )
+
+        # RabbitMQ event - achievement Play For X
+        if self.mq:
+            self.mq.publish(
+                routing_key="achievement.acquired",
+                payload={
+                    "game_id": self.game_id,
+                    "player_id": player_id,
+                    "player_name": player_name,
+                    "achievementType": "Play_For_X",
+                    "achievementDescription": "Play for X for the first time.",
+                    "messageType": "ACHIEVEMENT_ACQUIRED",
+                    "timestamp": datetime.now().timestamp()
+                }
+            )
+
+            # RabbitMQ event - achievement Play For O
+            if self.mq:
+                self.mq.publish(
+                    routing_key="achievement.acquired",
+                    payload={
+                        "game_id": self.game_id,
+                        "player_id": opponent_id,
+                        "player_name": opponent_name,
+                        "achievementType": "Play_For_O",
+                        "achievementDescription": "Play for O for the first time.",
+                        "messageType": "ACHIEVEMENT_ACQUIRED",
+                        "timestamp": datetime.now().timestamp()
+                    }
+                )
 
         if self.vs_cpu and self.current_player.type == "computer":
             self._cpu_turn()
@@ -82,6 +134,20 @@ class GameService:
                 board_before=board_before,
                 board_after=board_after,
                 time_taken_ms=int((datetime.now() - move_start).total_seconds() * 1000)
+            )
+
+        # RabbitMQ event - Move
+        if self.mq:
+            self.mq.publish(
+                routing_key="move.made",
+                payload={
+                    "game_id": self.game_id,
+                    "vs_cpu": self.vs_cpu,
+                    "player_moved": self.current_player.mark,
+                    "move_row": row,
+                    "move_col": col,
+                    "timestamp": datetime.now().timestamp()
+                }
             )
 
         if self._check():
@@ -116,6 +182,20 @@ class GameService:
                 board_before=board_before,
                 board_after=board_after,
                 time_taken_ms=int((datetime.now() - move_start).total_seconds() * 1000)
+            )
+
+        # RabbitMQ event - Move
+        if self.mq:
+            self.mq.publish(
+                routing_key="move.made",
+                payload={
+                    "game_id": self.game_id,
+                    "vs_cpu": self.vs_cpu,
+                    "player_moved": self.current_player.mark,
+                    "move_row": r,
+                    "move_col": c,
+                    "timestamp": datetime.now().timestamp()
+                }
             )
 
         if self._check():
@@ -153,6 +233,10 @@ class GameService:
             "current_player": self.current_player.mark if self.current_player else None,
             "winner": self.winner,
             "tie": self.tie,
+            "X_player_id": self.main_player.player_id,
+            "X_player_name": self.main_player.alias,
+            "O_player_id": self.challenger.player_id,
+            "O_player_name": self.challenger.alias
         }
 
     def _swap(self):
@@ -162,9 +246,99 @@ class GameService:
         w = winner_on_board(self.board)
         if w:
             self.winner = w
+
+            # RabbitMQ event - game ended
+            if self.mq:
+                self.mq.publish(
+                    routing_key="game.ended",
+                    payload={
+                        "game_id": self.game_id,
+                        "board": self.board,
+                        "winner": self.winner,
+                        "tie": self.tie
+                    }
+                )
+
+            # RabbitMQ event - achievement Winner
+            if (self.mq and
+                    (self.vs_cpu == False or (self.vs_cpu and self.current_player.type == "player"))):
+                self.mq.publish(
+                    routing_key="achievement.acquired",
+                    payload={
+                        "game_id": self.game_id,
+                        "player_id": self.current_player.player_id,
+                        "player_name": self.current_player.alias,
+                        "achievementType": "Winner",
+                        "achievementDescription": "Win for the first time.",
+                        "messageType": "ACHIEVEMENT_ACQUIRED",
+                        "timestamp": datetime.now().timestamp()
+                    }
+                )
+
+            # RabbitMQ event - achievement Loser
+            if (self.mq and
+                    (self.vs_cpu == False or (self.vs_cpu and self.current_player.type == "computer"))):
+                player = self.main_player if self.current_player == self.main_player else self.challenger
+
+                self.mq.publish(
+                    routing_key="achievement.acquired",
+                    payload={
+                        "game_id": self.game_id,
+                        "player_id": player.player_id,
+                        "player_name": player.alias,
+                        "achievementType": "Loser",
+                        "achievementDescription": "Lose for the first time.",
+                        "messageType": "ACHIEVEMENT_ACQUIRED",
+                        "timestamp": datetime.now().timestamp()
+                    }
+                )
+
             return True
+
         if self.clicks >= 9:
             self.tie = True
-            return True
-        return False
 
+            # RabbitMQ event - game ended
+            if self.mq:
+                self.mq.publish(
+                    routing_key="game.ended",
+                    payload={
+                        "game_id": self.game_id,
+                        "board": self.board,
+                        "winner": self.winner,
+                        "tie": self.tie
+                    }
+                )
+
+            # RabbitMQ event - achievement Tie (two achievements for both players)
+            if self.mq:
+                self.mq.publish(
+                    routing_key="achievement.acquired",
+                    payload={
+                        "game_id": self.game_id,
+                        "player_id": self.main_player.player_id,
+                        "player_name": self.main_player.alias,
+                        "achievementType": "Tie",
+                        "achievementDescription": "Get a Tie for the first time.",
+                        "messageType": "ACHIEVEMENT_ACQUIRED",
+                        "timestamp": datetime.now().timestamp()
+                    }
+                )
+
+            if self.mq and self.vs_cpu == False:
+                self.mq.publish(
+                    routing_key="achievement.acquired",
+                    payload={
+                        "game_id": self.game_id,
+                        "player_id": self.challenger.player_id,
+                        "player_name": self.challenger.alias,
+                        "achievementType": "Tie",
+                        "achievementDescription": "Get a Tie for the first time.",
+                        "messageType": "ACHIEVEMENT_ACQUIRED",
+                        "timestamp": datetime.now().timestamp()
+                    }
+                )
+
+            return True
+
+        return False

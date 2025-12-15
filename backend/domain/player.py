@@ -5,10 +5,11 @@ import httpx
 AI_SERVICE_URL = os.getenv("AI_SERVICE_URL", "http://localhost:8080")
 
 class Player:
-    def __init__(self, mark: str, alias: str = "human"):
+    def __init__(self, mark: str, alias: str = "human", player_id: str | None = None):
         self.mark = mark
         self.alias = alias
         self.type = "player"
+        self.player_id = player_id
 
     def place_mark(self, board, row: int, col: int) -> bool:
         if board[row][col] != " ":
