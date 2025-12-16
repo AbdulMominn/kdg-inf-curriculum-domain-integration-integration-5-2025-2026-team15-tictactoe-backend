@@ -7,7 +7,7 @@ class StartGameRequest(BaseModel):
     model_config = ConfigDict(extra='ignore')
 
     vs_cpu: bool = True
-    player_mark: str = Field(default='X')
+    player_mark: str = Field(default='X') # If youre playing against cpu else doesnt matter
     cpu_skill: Literal['easy', 'medium', 'hard'] = 'easy'
     X_player_id: str | None = None
     X_player_name: str | None = None

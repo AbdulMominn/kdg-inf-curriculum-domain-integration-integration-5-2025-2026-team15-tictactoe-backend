@@ -38,6 +38,10 @@ class RabbitMQPublisher:
 
         raise RuntimeError("RabbitMQ unavailable")
 
+    def close(self):
+        if self.connection:
+            self.connection.close()
+
     def publish(self, routing_key: str, payload: dict):
         self.connect()
 
@@ -48,6 +52,4 @@ class RabbitMQPublisher:
             properties=pika.BasicProperties(delivery_mode=2)
         )
 
-    def close(self):
-        if self.connection:
-            self.connection.close()
+        self.close()

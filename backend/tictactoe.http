@@ -5,7 +5,7 @@ Accept: application/json
 
 {
     "vs_cpu": true,
-    "player_mark": "O",
+    "player_mark": "X",
     "cpu_skill": "medium"
 }
 
@@ -17,7 +17,9 @@ Content-Type: application/json
 Accept: application/json
 
 {
-    "vs_cpu": false
+    "vs_cpu": false,
+    "X_player_name": "stupidity",
+    "O_player_name": "smartAss"
 }
 
 > {% client.global.set("game_id", response.body.game_id); %}

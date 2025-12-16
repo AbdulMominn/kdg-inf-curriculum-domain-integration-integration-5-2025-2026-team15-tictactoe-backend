@@ -1,15 +1,33 @@
 import {motion} from "framer-motion"
-import {useState} from "react";
-//import { useSearchParams } from "react-router-dom";
+import {useEffect, useState} from "react";
+import {useSearchParams} from "react-router-dom";
 import bgImage from "../assets/background-tictactoe-2.webp";
-import Boxes from "../components/Boxes.tsx"
+//import Boxes from "../components/Boxes.tsx"
+import Game from "../components/Game.tsx";
 
 export default function HomePage() {
     const [showBoxes, setShowBoxes] = useState(false);
 
-    //const [searchParams] = useSearchParams();
+    const [searchParams] = useSearchParams();
 
+    const [gameId, setGameId] = useState<string>();
+    const [vsCpu, setVsCpu] = useState<boolean>(true);
+    const [userMark, setUserMark] = useState<"X" | "O">("X");
+    const [onlinePick, setOnlinePick] = useState<"local" | "online">("local");
 
+    useEffect(() => {
+        let u1 = searchParams.get("gameId");
+        if (u1) setGameId(u1);
+
+        let u2 = searchParams.get("vsCpu");
+        if (u2) setVsCpu(u2 != "false");
+
+        let u3 = searchParams.get("userMark");
+        if (u3) setUserMark(u3 == "O" ? "O" : "X");
+
+        let u4 = searchParams.get("onlinePick");
+        if (u4) setOnlinePick(u4 == "online" ? "online" : "local");
+    }, [searchParams]);
 
     return (
         <div
@@ -101,7 +119,19 @@ export default function HomePage() {
             </motion.h1>
 
             {/* Boxes appear after heading animation */}
-            {showBoxes && <Boxes username="Yoooo"/>}
+            {/*showBoxes && <Boxes username="Yoooo"/>*/}
+
+            {/*Start the game immediately T_T*/}
+            {showBoxes && <Game
+                game_id={gameId ? gameId : "1"}
+                vsCpu={vsCpu}
+                userMark={userMark}
+                onlinePick={onlinePick}
+
+                onRestart={() => {}}
+                onGoToMenu={() => {}}
+            />}
+
         </div>
     );
 }

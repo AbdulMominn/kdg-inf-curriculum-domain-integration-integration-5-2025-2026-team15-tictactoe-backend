@@ -1,5 +1,5 @@
 interface Player {
-    name: string;
+    name: string | null;
     mark: "X" | "O";
     isTurn: boolean;
 }
@@ -27,7 +27,7 @@ export default function PlayerPanel({ player, position, label }: PlayerPanelProp
                 minWidth: "150px",
             }}
         >
-            <span style={{ fontSize: "1.2rem", fontWeight: "bold" }}>{player.name}</span>
+            <span style={{ fontSize: "1.2rem", fontWeight: "bold" }}>{player.name ? player.name : "player"}</span>
             <span style={{ fontSize: "2rem", margin: "0.5rem 0" }}>{player.mark}</span>
             <span
                 style={{

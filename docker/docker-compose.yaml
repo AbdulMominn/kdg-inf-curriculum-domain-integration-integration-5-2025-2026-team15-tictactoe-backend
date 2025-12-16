@@ -45,8 +45,8 @@ services:
     working_dir: /app
     restart: always
 # If you want to run on local
-#    ports:
-#      - "8000:8000"
+    ports:
+      - "8000:8000"
     networks:
       - tictactoe-net
     environment:
