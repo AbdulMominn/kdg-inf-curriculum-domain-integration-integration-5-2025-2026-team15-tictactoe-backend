@@ -1,9 +1,8 @@
 from fastapi import APIRouter, HTTPException, Body, Request
 from backend.api.schemas import StartGameRequest, Move, GameState
-from backend.data.repository import GameRepository
+from backend.data import _repo
 
 router = APIRouter()
-_repo = GameRepository()
 
 
 @router.post("/start", response_model=GameState)
@@ -16,10 +15,11 @@ async def start(request: Request):
     req = StartGameRequest(**payload)
 
     svc = _repo.create(
-        None,
+        game_id=req.game_id,
         vs_cpu=req.vs_cpu,
         player_mark=req.player_mark,
         cpu_skill=req.cpu_skill,
+        online_pick=req.online_pick,
         player_id=req.X_player_id or None,
         player_name=req.X_player_name or None,
         opponent_id=req.O_player_id or None,

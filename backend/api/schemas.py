@@ -6,9 +6,11 @@ from pydantic import BaseModel, Field, ConfigDict, field_validator
 class StartGameRequest(BaseModel):
     model_config = ConfigDict(extra='ignore')
 
+    game_id: str | None = None
     vs_cpu: bool = True
     player_mark: str = Field(default='X') # If youre playing against cpu else doesnt matter
     cpu_skill: Literal['easy', 'medium', 'hard'] = 'easy'
+    online_pick: str = "online" # local | online
     X_player_id: str | None = None
     X_player_name: str | None = None
     O_player_id: str | None = None

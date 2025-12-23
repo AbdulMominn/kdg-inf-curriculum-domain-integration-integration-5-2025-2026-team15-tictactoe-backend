@@ -3,7 +3,6 @@ from uuid import uuid4
 from datetime import datetime
 from backend.domain.player import Player, Computer
 from backend.core.tictactoe import winner_on_board, other_player
-from backend.data.repository import GameRepository
 from backend.rabbitMQ import publisher
 
 
@@ -25,6 +24,7 @@ class GameService:
         self.mq = mq or publisher
 
     def new_game(self, vs_cpu: bool, player_mark: str, cpu_skill: str,
+                 online_pick: str,
                  player_id: str | None, player_name: str | None,
                  opponent_id: str | None, opponent_name: str | None):
         self.board = [[" "] * 3 for _ in range(3)]
@@ -56,6 +56,9 @@ class GameService:
                 cpu_player_mark=self.challenger.mark if vs_cpu else None
             )
 
+        url_x = f"http://localhost:3000/tictactoe/?gameId={self.game_id}&vsCpu={vs_cpu}&userMark=X&onlinePick={online_pick}"
+        url_o = f"http://localhost:3000/tictactoe/?gameId={self.game_id}&vsCpu={vs_cpu}&userMark=O&onlinePick={online_pick}"
+
         # RabbitMQ event - Start Game
         if self.mq:
             self.mq.publish(
@@ -71,6 +74,8 @@ class GameService:
                     "O_player_id": opponent_id,
                     "O_player_name": opponent_name,
                     "started_at": self.started_at.timestamp(),
+                    "url_x": url_x,
+                    "url_o": url_o
                 }
             )
 
