@@ -5,7 +5,7 @@ import MarkPicker from "./MarkPicker";
 import OnlinePicker from "./OnlinePicker.tsx";
 import MatchmakingWaiting from "./MatchMakingWaiting.tsx";
 import LoadingGame from "./LoadingGame.tsx";
-import Game from "./Game";
+//import Game from "./Game";
 
 interface BoxesProps {
     username: string;
@@ -40,6 +40,11 @@ export default function Boxes({ username }: BoxesProps) {
             setPlayerMark("X");
             setStep("pickOnline");
         }
+
+        //so it wont give a problem bcoz its not used
+        opponentName;
+        onlinePick;
+        gameState;
     }
 
     function handleSkillPick(skill: "easy" | "medium" | "hard") {
@@ -98,7 +103,7 @@ export default function Boxes({ username }: BoxesProps) {
                         setStep("game");
                     }}/>)}
 
-            {step === "game" && vsCpu !== null && playerMark !== null && (
+            {/*{step === "game" && vsCpu !== null && playerMark !== null && (
                 <Game
                     username={userName}
                     opponent_name={opponentName}
@@ -116,7 +121,7 @@ export default function Boxes({ username }: BoxesProps) {
                         setOnlinePick(null);
                         setGameState(null);
                         setStep("mode");
-                    }}/>)}
+                    }}/>)}*/}
         </>
     );
 }

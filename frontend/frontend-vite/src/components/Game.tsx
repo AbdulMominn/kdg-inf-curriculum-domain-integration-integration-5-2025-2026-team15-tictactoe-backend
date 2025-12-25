@@ -10,54 +10,58 @@ interface GameState {
     current_player: "X" | "O";
     winner: string | null;
     tie: boolean;
+    X_player_id: string | null;
+    X_player_name: string | null;
+    O_player_id: string | null;
+    O_player_name: string | null;
 }
 
 
 interface GamePageProps {
-    username: string;
-    opponent_name: string;
+    game_id: string;
     vsCpu: boolean;
     userMark: "X" | "O";
     onlinePick: "local" | "online";
-    initialState: GameState;
     onRestart: () => void;
     onGoToMenu: () => void;
 }
 
 export default function GamePage({
-                                     username,
-                                     opponent_name,
+                                     game_id,
                                      vsCpu, userMark, onlinePick,
-                                     initialState,
                                      onGoToMenu,
                                      onRestart
-}: GamePageProps) {
+                                 }: GamePageProps) {
 
     const player1Mark = vsCpu && userMark ? userMark as "X" | "O" :
         (onlinePick == "online" && userMark ? userMark as "X" | "O" :
-        "X" as "X" | "O");
+            "X" as "X" | "O");
     const player2Mark = vsCpu ?
         (player1Mark === "X" ? "O" : "X") as "X" | "O" :
         (onlinePick == "online" ? (player1Mark === "X" ? "O" : "X") as "X" | "O" :
-        "O" as "X" | "O");
+            "O" as "X" | "O");
+
+    const [player1Name, setPlayer1Name] = useState<string | null>(null);
+
+    const [player2Name, setPlayer2Name] = useState<string | null>(null);
 
     const player1 = {
-        name: vsCpu ? "You" : (onlinePick == "local" ? "Player 1" : username),
+        name: player1Name,
         mark: player1Mark,
         isTurn: true
     };
     const player2 = {
-        name: vsCpu ? "computer" : (onlinePick == "local" ? "Player 2" : opponent_name),
+        name: player2Name,
         mark: player2Mark,
         isTurn: false
     };
 
     // game info
-    const [board, setBoard] = useState<string[][]>(initialState.board);
-    const [currentPlayer, setCurrentPlayer] = useState<"X" | "O">(initialState.current_player);
-    const [winner, setWinner] = useState<string | null>(initialState.winner);
-    const [tie, setTie] = useState(initialState.tie);
-    const gameId = initialState.game_id;
+    const [board, setBoard] = useState<string[][]>([["", "", ""], ["", "", ""], ["", "", ""]]);
+    const [currentPlayer, setCurrentPlayer] = useState<"X" | "O">("X");
+    const [winner, setWinner] = useState<string | null>(null);
+    const [tie, setTie] = useState(false);
+    const gameId = game_id;
 
     // url for backend
     const apiUrl = import.meta.env.VITE_API_URL;
@@ -65,7 +69,6 @@ export default function GamePage({
     const pollerRef = useRef<number | null>(null);
 
     useEffect(() => {
-        if (onlinePick !== "online") return; //idk if needed since the ai doesnt work
 
         pollerRef.current = window.setInterval(async () => {
             const res = await fetch(`${apiUrl}/state/${gameId}`);
@@ -75,6 +78,24 @@ export default function GamePage({
             setCurrentPlayer(data.current_player);
             setWinner(data.winner);
             setTie(data.tie);
+
+            if (player1Name == null) {
+                setPlayer1Name(
+                    vsCpu ? "You" : (onlinePick === "local" ? "Player 1" :
+                            (player1Mark === "X" ? data.X_player_name : data.O_player_name)
+                    )
+
+                );
+            }
+
+            if (player2Name == null) {
+                setPlayer2Name(
+                    vsCpu ? "computer" : (onlinePick === "local" ? "Player 2" :
+                            (player2Mark === "X" ? data.X_player_name : data.O_player_name)
+                    )
+
+                );
+            }
         }, 1000);
 
         return () => {
