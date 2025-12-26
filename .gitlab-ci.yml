@@ -13,7 +13,7 @@ before_script:
 build-frontend:
   stage: build
   script:
-    - docker build -t $FRONT_IMAGE ../../frontend/frontend-vite
+    - docker build -t $FRONT_IMAGE ./frontend/frontend-vite
     - docker push $FRONT_IMAGE
   only:
     - main
@@ -21,7 +21,7 @@ build-frontend:
 build-api:
   stage: build
   script:
-    - docker build -t $API_IMAGE ..
+    - docker build -t $API_IMAGE .
     - docker push $API_IMAGE
   only:
     - main
