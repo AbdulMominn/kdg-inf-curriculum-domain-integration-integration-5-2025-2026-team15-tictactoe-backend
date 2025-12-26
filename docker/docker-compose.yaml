@@ -14,20 +14,25 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ../backend/data/schema.sql:/docker-entrypoint-initdb.d/schema.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U spring -d tictactoe"]
+      test: [ "CMD-SHELL", "pg_isready -U spring -d tictactoe" ]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
       - tictactoe-net
 
-# for testing
+  # for testing
   app_rabbitmq:
     image: rabbitmq:3.13.7-management-alpine
     container_name: app_rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: user
       RABBITMQ_DEFAULT_PASS: password
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -39,64 +44,32 @@ services:
 
   tictactoe-api:
     container_name: tictactoe-api
-    image: python:3.11-slim
-    volumes:
-      - ..:/app
-    working_dir: /app
-    restart: always
-# If you want to run on local
+    build:
+      context: ..   # path to your backend Dockerfile
+      dockerfile: ./Dockerfile
     ports:
       - "8000:8000"
     networks:
       - tictactoe-net
-    environment:
-      AI_SERVICE_URL: http://ai-service:8080
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
-      POSTGRES_DB: tictactoe
-      POSTGRES_USER: spring
-      POSTGRES_PASSWORD: spring
-      ML_API_URL: ${ML_API_URL:-http://localhost:8001}
-      RABBIT_HOST: app_rabbitmq
-      RABBIT_PORT: 5672
-      RABBIT_USER: user #${RABBITMQ_USER}
-      RABBIT_PASSWORD: password #${RABBITMQ_PASSWORD}
     depends_on:
       ai-service:
         condition: service_started
       postgres:
         condition: service_healthy
       app_rabbitmq:
-        condition: service_started
-    command:
-      - sh
-      - -c
-      - |
-        pip install --no-cache-dir fastapi uvicorn[standard] pydantic httpx psycopg2-binary pika &&
-        python -m uvicorn backend.tictactoe_api:app --host 0.0.0.0 --port 8000
+        condition: service_healthy
 
   tictactoe-frontend:
     container_name: tictactoe-frontend
-    image: node:20-slim
-    volumes:
-      - ../frontend/frontend-vite:/app
-    working_dir: /app
-    restart: always
-# If you want to run on local
+    build:
+      context: ../frontend/frontend-vite   # path to your frontend Dockerfile
+      dockerfile: ./Dockerfile
 #    ports:
 #      - "3000:4173"
     networks:
       - tictactoe-net
     depends_on:
       - tictactoe-api
-    environment:
-      CHOKIDAR_USEPOLLING: true
-    command: >
-      sh -c "
-      npm install &&
-      npm run build &&
-      npm run preview -- --host 0.0.0.0 --port 4173
-      "
 
   ai-service:
     container_name: ai-service

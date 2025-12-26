@@ -1,0 +1,27 @@
+stages:
+  - build
+  - push
+
+variables:
+  DOCKER_DRIVER: overlay2
+  FRONT_IMAGE: $CI_REGISTRY_IMAGE/frontend:latest
+  API_IMAGE: $CI_REGISTRY_IMAGE/api:latest
+
+before_script:
+  - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER $CI_REGISTRY --password-stdin
+
+build-frontend:
+  stage: build
+  script:
+    - docker build -t $FRONT_IMAGE ../../frontend/frontend-vite
+    - docker push $FRONT_IMAGE
+  only:
+    - main
+
+build-api:
+  stage: build
+  script:
+    - docker build -t $API_IMAGE ..
+    - docker push $API_IMAGE
+  only:
+    - main
