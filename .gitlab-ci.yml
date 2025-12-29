@@ -6,6 +6,13 @@ variables:
   DOCKER_DRIVER: overlay2
   FRONT_IMAGE: $CI_REGISTRY_IMAGE/frontend:latest
   API_IMAGE: $CI_REGISTRY_IMAGE/api:latest
+  DOCKER_TLS_CERTDIR: ""
+
+image: docker:24.0.5
+
+# Enable Docker-in-Docker service
+services:
+  - docker:24.0.5-dind
 
 before_script:
   - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER $CI_REGISTRY --password-stdin
