@@ -25,7 +25,7 @@ def run_consumer():
         payload={
             "registrationId": registration_id,
             "frontendUrl": "http://localhost:3000/tictactoe",
-            "pictureUrl": "https://drive.google.com/uc?export=view&id=1U0N_E2jNrQ3zRK_u_AgTCcTgUyF98bUa",
+            "pictureUrl": "https://i.imgur.com/QZdyWUR.png",
             "availableAchievements": [
                 {
                     "code": "Loser",
