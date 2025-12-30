@@ -133,8 +133,6 @@ Use the corresponding url for each user. If there is only one user use the url f
 
 ## Other Events
 
-### Exchange: gameExchange
-
 #### Start Game
 #### Routing key: game.started
 
@@ -178,5 +176,41 @@ Use the corresponding url for each user. If there is only one user use the url f
 "board": [["X", "X", " "], ["X", " ", " "], ["O", "O", "O"]], 
 "winner": "O", 
 "tie": false
+}
+```
+
+#### GameRegisteredMessage
+#### Routing key: game.registered
+
+```
+{
+"registrationId": "ce5ede18-8ce9-45e5-8591-6d23ea9a283c", 
+"frontendUrl": "http://localhost:3000/tictactoe", 
+"pictureUrl": "https://drive.google.com/file/d/1U0N_E2jNrQ3zRK_u_AgTCcTgUyF98bUa/view?usp=sharing", 
+"availableAchievements": 
+[
+{
+"code": "Loser", 
+"description": "Lose for the first time."
+}, 
+{
+"code": "Winner", 
+"description": "Win for the first time."
+}, 
+{
+"code": "Tie", "description": 
+"Get a Tie for the first time."
+},
+{
+"code": "Play_For_X", 
+"description": "Play for X for the first time."
+}, 
+{
+"code": "Play_For_O", 
+"description": "Play for O for the first time."
+}
+], 
+"messageType": "GAME_REGISTERED", 
+"timestamp": 1767066522.60638
 }
 ```

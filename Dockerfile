@@ -3,7 +3,7 @@ FROM python:3.11-slim
 WORKDIR /app
 
 # Copy backend code
-COPY docker/gitlab_image/backend .
+COPY . .
 
 # Install dependencies
 RUN pip install --no-cache-dir fastapi uvicorn[standard] pydantic httpx psycopg2-binary pika

@@ -1,0 +1,92 @@
+name: Integration5
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tictactoe-postgres
+    environment:
+      POSTGRES_DB: tictactoe
+      POSTGRES_USER: spring
+      POSTGRES_PASSWORD: spring
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../backend/data/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U spring -d tictactoe" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tictactoe-net
+
+  tictactoe-api:
+    container_name: tictactoe-api
+    image: registry.gitlab.com/kdg-ti/inf-curriculum/domain-integration/integration-5/2025-2026/team15/tictactoe-backend/api:latest
+    restart: always
+    # If you want to run on local
+    ports:
+      - "8000:8000"
+    networks:
+      - tictactoe-net
+    environment:
+      GAME_REGISTRATION_ID: ce5ede18-8ce9-45e5-8591-6d23ea9a283c
+      AI_SERVICE_URL: http://ai-service:8080
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: tictactoe
+      POSTGRES_USER: spring
+      POSTGRES_PASSWORD: spring
+      ML_API_URL: ${ML_API_URL:-http://localhost:8001}
+      RABBIT_HOST: app_rabbitmq
+      RABBIT_PORT: 5672
+      RABBIT_USER: user #${RABBITMQ_USER}
+      RABBIT_PASSWORD: password #${RABBITMQ_PASSWORD}
+    depends_on:
+      ai-service:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+
+  tictactoe-frontend:
+    container_name: tictactoe-frontend
+    image: registry.gitlab.com/kdg-ti/inf-curriculum/domain-integration/integration-5/2025-2026/team15/tictactoe-backend/frontend:latest
+    restart: always
+    # If you want to run on local
+    ports:
+      - "3000:4173"
+    networks:
+      - tictactoe-net
+    depends_on:
+      - tictactoe-api
+
+  ai-service:
+    container_name: ai-service
+    image: registry.gitlab.com/kdg-ti/inf-curriculum/domain-integration/integration-5/2025-2026/team15/ai/tictactoe-ai
+    networks:
+      - tictactoe-net
+    ports:
+      - "8080:8080"
+
+  minio:
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - tictactoe-net
+
+volumes:
+  postgres_data:
+  minio_data:
+
+networks:
+  tictactoe-net:
+    driver: bridge

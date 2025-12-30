@@ -8,7 +8,7 @@ COPY ./package*.json ./
 RUN npm install
 
 # Copy the rest of the frontend code
-COPY ../../docker/gitlab_image/frontend .
+COPY . .
 
 # Build frontend
 RUN npm run build

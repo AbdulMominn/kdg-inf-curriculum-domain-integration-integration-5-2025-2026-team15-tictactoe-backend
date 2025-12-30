@@ -15,7 +15,25 @@ class RabbitMQPublisher:
         self.user = os.environ.get("RABBIT_USER", "user")
         self.password = os.environ.get("RABBIT_PASSWORD", "password")
 
+    def wait_for_rabbitmq(self, retries=20, delay=5):
+        credentials = pika.PlainCredentials(self.user, self.password)
+        params = pika.ConnectionParameters(host=self.host, port=self.port, credentials=credentials)
+
+        for attempt in range(retries):
+            try:
+                conn = pika.BlockingConnection(params)
+                conn.close()
+                print("[*] RabbitMQ is ready!")
+                return
+            except Exception as e:
+                print(f"[!] RabbitMQ not ready yet ({attempt + 1}/{retries}): {e}")
+                time.sleep(delay)
+
+        raise RuntimeError("RabbitMQ unavailable after waiting")
+
     def connect(self):
+        self.wait_for_rabbitmq()
+
         if self.connection and self.connection.is_open:
             return
 
