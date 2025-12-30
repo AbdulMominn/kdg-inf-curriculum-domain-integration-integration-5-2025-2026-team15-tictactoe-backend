@@ -260,6 +260,9 @@ class GameService:
                         "game_id": self.game_id,
                         "board": self.board,
                         "winner": self.winner,
+                        "winner_id":(self.main_player.player_id if self.main_player.mark == self.winner else self.challenger.player_id) if self.winner else None,
+                        "loser_id": (
+                            self.challenger.player_id if self.main_player.mark == self.winner else self.main_player.player_id) if self.winner else None,
                         "tie": self.tie
                     }
                 )
