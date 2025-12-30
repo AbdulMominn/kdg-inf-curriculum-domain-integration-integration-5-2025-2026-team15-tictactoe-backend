@@ -127,9 +127,6 @@ export default function HomePage() {
                 vsCpu={vsCpu}
                 userMark={userMark}
                 onlinePick={onlinePick}
-
-                onRestart={() => {}}
-                onGoToMenu={() => {}}
             />}
 
         </div>

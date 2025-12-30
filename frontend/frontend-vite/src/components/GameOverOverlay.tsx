@@ -2,14 +2,13 @@ import {motion} from "framer-motion";
 
 interface GameOverOverlayProps {
     winner: string | null;
+    winner_name: string | null;
     tie: boolean;
     vsCpu: boolean;
     userMark: "X" | "O";
-    onRestart: () => void;
-    onGoToMenu: () => void;
 }
 
-export default function GameOverOverlay({winner, tie, vsCpu, userMark, onRestart, onGoToMenu}: GameOverOverlayProps) {
+export default function GameOverOverlay({winner, winner_name, tie, vsCpu, userMark}: GameOverOverlayProps) {
     if (!winner && !tie) return null; // only show when game ends
 
     const message = tie
@@ -19,8 +18,8 @@ export default function GameOverOverlay({winner, tie, vsCpu, userMark, onRestart
                 ? "You win!"
                 : "You lose!"
             : winner === userMark
-                ? "Player 1 won!"
-                : "Player 2 won!";
+                ? (winner_name ? winner_name + " won!" : "Player 1 won!")
+                : (winner_name ? winner_name + " won!" : "Player 2 won!");
 
     return (
         <motion.div
@@ -51,21 +50,6 @@ export default function GameOverOverlay({winner, tie, vsCpu, userMark, onRestart
             >
                 {message}
             </motion.h1>
-
-            <div style={{display: "flex", gap: "1rem"}}>
-                <button
-                    onClick={onGoToMenu}
-                    style={{padding: "1rem 2rem", fontSize: "1.2rem", cursor: "pointer"}}
-                >
-                    Menu
-                </button>
-                <button
-                    onClick={onRestart}
-                    style={{padding: "1rem 2rem", fontSize: "1.2rem", cursor: "pointer"}}
-                >
-                    Play Again
-                </button>
-            </div>
         </motion.div>
     );
 }

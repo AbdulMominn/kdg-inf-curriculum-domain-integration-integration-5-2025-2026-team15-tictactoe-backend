@@ -22,15 +22,11 @@ interface GamePageProps {
     vsCpu: boolean;
     userMark: "X" | "O";
     onlinePick: "local" | "online";
-    onRestart: () => void;
-    onGoToMenu: () => void;
 }
 
 export default function GamePage({
                                      game_id,
                                      vsCpu, userMark, onlinePick,
-                                     onGoToMenu,
-                                     onRestart
                                  }: GamePageProps) {
 
     const player1Mark = vsCpu && userMark ? userMark as "X" | "O" :
@@ -220,11 +216,10 @@ export default function GamePage({
 
             <GameOverOverlay
                 winner={winner}
+                winner_name={winner === player1Mark ? player1Name : player2Name}
                 tie={tie}
                 vsCpu={vsCpu}
                 userMark={player1.mark}
-                onRestart={onRestart}
-                onGoToMenu={onGoToMenu}
             />
         </div>
     );
