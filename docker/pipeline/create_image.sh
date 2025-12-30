@@ -3,8 +3,8 @@ set -e
 
 # Variables for local build
 export CI_REGISTRY="registry.gitlab.com"
-export CI_REGISTRY_USER="glpat--EMJ0KBDhTUqw-sU8wk3LW86MQp1OmI0ZGExCw.01.120kbp43n"
-export CI_REGISTRY_PASSWORD="glpat--EMJ0KBDhTUqw-sU8wk3LW86MQp1OmI0ZGExCw.01.120kbp43n"
+export CI_REGISTRY_USER="username-or-personal-token"
+export CI_REGISTRY_PASSWORD="personal-token"
 export CI_REGISTRY_IMAGE="$CI_REGISTRY/kdg-ti/inf-curriculum/domain-integration/integration-5/2025-2026/team15/tictactoe-backend"
 export FRONT_IMAGE="$CI_REGISTRY_IMAGE/frontend:latest"
 export API_IMAGE="$CI_REGISTRY_IMAGE/api:latest"

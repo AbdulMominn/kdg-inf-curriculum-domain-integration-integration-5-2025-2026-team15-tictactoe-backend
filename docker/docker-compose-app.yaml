@@ -53,7 +53,8 @@ services:
     container_name: tictactoe-frontend
     image: registry.gitlab.com/kdg-ti/inf-curriculum/domain-integration/integration-5/2025-2026/team15/tictactoe-backend/frontend:latest
     restart: always
-    # If you want to run on local
+    environment:
+      VITE_API_PORT: 8000
     ports:
       - "3000:4173"
     networks:
