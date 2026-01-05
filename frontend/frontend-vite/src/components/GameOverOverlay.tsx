@@ -50,6 +50,25 @@ export default function GameOverOverlay({winner, winner_name, tie, vsCpu, userMa
             >
                 {message}
             </motion.h1>
+
+            <div style={{display: "flex", gap: "1rem"}}>
+                <button
+                    onClick={() => {
+                        window.location.href = "http://localhost:5173/user/games";
+                    }}
+                    style={{padding: "1rem 2rem", fontSize: "1.2rem", cursor: "pointer"}}
+                >
+                    Go Back To Menu
+                </button>
+                <button
+                    onClick={() => {
+                        window.location.href = "http://localhost:5173/user/profile";
+                    }}
+                    style={{padding: "1rem 2rem", fontSize: "1.2rem", cursor: "pointer"}}
+                >
+                    View Profile
+                </button>
+            </div>
         </motion.div>
     );
 }
